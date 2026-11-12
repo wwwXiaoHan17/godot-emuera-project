@@ -32,6 +32,10 @@ func _ready() -> void:
 ## [br][br]
 ## [param items] 每项：[code]{id: int, text: String, kind: "toggle"/"action", selected: bool, disabled: bool}[/code]
 func setup(items: Array, columns: int, available_width: float) -> void:
+	# 嵌在面板 / 页签里时，[method Era.end_grid] 会在节点进树之前就调用 setup()，
+	# 这时 _ready() 还没跑，颜色表要自己补上，否则刷新配色会拿到 null。
+	if _palette == null:
+		_palette = load("res://scripts/engine/era_palette.tres") as EraPalette
 	columns = maxi(1, columns)
 	self.columns = columns
 	var separation: int = get_theme_constant("h_separation")
@@ -100,6 +104,17 @@ func set_disabled(id: int, disabled: bool) -> void:
 		return
 	_states[id]["disabled"] = disabled
 	_refresh(id)
+
+
+## 已经建好的“动作项”编号（升序）：只有会让 [method Era.input] 返回的按钮算，
+## 选择项不算。嵌进面板块 / 页签块时，外面用这个列表登记编号。
+func button_ids() -> Array[int]:
+	var result: Array[int] = []
+	for id in _states:
+		if str(_states[id]["kind"]) == "action":
+			result.append(int(id))
+	result.sort()
+	return result
 
 
 ## 整块失效（进下一屏时由引擎调用）。
