@@ -4,6 +4,10 @@ extends EraEvent
 ## 遍历 [code]daughter.components[/code]；每个组件用 [method CharacterComponent.to_fields]
 ## 收字段（白名单类型），用混合格子按「组件 / 字段 / 值」三列显示。
 ## 枚举值会尽量显示成英文名（如 DISGUST / NORMAL / BUDDING / AROUSED）。
+## [br][br]
+## [b]EasyEvent 联动（S4）[/b]：与 [CharacterPanel] 同一套生命周期——进入时订阅
+## [code]GameModel.game_changed[/code] 只**标脏**（本屏是单屏，渲染时消费一次），
+## 挂起等键期间的外部变更不重入渲染；返回 DayStart 前注销订阅。
 
 
 const DayStart = preload("res://scripts/content/events/custom_event/day_start.gd")
@@ -11,11 +15,21 @@ const DayStart = preload("res://scripts/content/events/custom_event/day_start.gd
 func run(context: EventContext) -> GDScript:
 	# 角色表由 new_game 统一装配；这里只取人。
 	var daughter := context.character(&"daughter")
-	
+	var game := context.model("Game") as GameModel
+
+	# EasyEvent 联动：订阅只标脏，绝不在挂起的 await 里重入渲染。
+	var dirty := {"flag": false, "kind": "", "count": 0}
+	var on_game_changed := func(payload: Dictionary) -> void:
+		dirty["flag"] = true
+		dirty["kind"] = str(payload.get("kind", ""))
+		dirty["count"] = int(dirty["count"]) + 1
+	var un: UnRegister = game.game_changed.register(on_game_changed)
+
 	Era.clear()
 	if daughter == null:
 		Era.print("找不到女儿角色。", Era.Style.DANGER)
 		await Era.wait_key()
+		un.un_register()
 		return null
 
 	Era.print_rule()
@@ -59,8 +73,14 @@ func run(context: EventContext) -> GDScript:
 	if printed_rows == 0:
 		Era.print("（女儿还没有任何组件）", Era.Style.DIM)
 
+	# 消费脏标记：订阅以来有外部模型变更就报一行（本屏单屏，消费一次）。
+	if dirty["flag"]:
+		Era.print("外部变更：%s（第 %d 次）" % [dirty["kind"], dirty["count"]], Era.Style.DIM)
+		dirty["flag"] = false
+
 	Era.print_rule()
 	await Era.print_wait("按任意键返回。", Era.Style.DIM)
+	un.un_register()
 	return DayStart
 
 

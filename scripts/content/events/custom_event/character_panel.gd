@@ -1,9 +1,14 @@
 extends EraEvent
 ## CharacterPanel, 角色状态面板
 ##
-## 用混合格子把女儿的组件值摆出来（生命/体力/精力/好感/天赋）；
+## 用混合格子把女儿的组件值摆出来（天数/生命/体力/精力/好感/天赋）；
 ## 按钮直接调用组件方法，打印“现在”后按键重画，能直观看到组件数据变化。
 ## 面板内部用 while 保留局部变量循环；离开面板时才返回 DayStart。
+## [br][br]
+## [b]EasyEvent 联动（S4）[/b]：进入面板时订阅 [code]GameModel.game_changed[/code]，
+## 回调只**标脏**（记录最近变更 kind 与次数），绝不在挂起的 [code]await[/code] 里
+## 重入渲染；渲染循环开头消费脏标记，把外部模型变更显示成「外部变更」一行。
+## 退出面板（返回 DayStart 前）注销订阅。
 
 const DayStartPath := "res://scripts/content/events/custom_event/day_start.gd"
 
@@ -17,11 +22,21 @@ func run(context: EventContext) -> GDScript:
 		await Era.wait_key()
 		return null
 
+	var game := context.model("Game") as GameModel
 	var life := daughter.get_component(LifeComponent) as LifeComponent
 	var stamina := daughter.get_component(StaminaComponent) as StaminaComponent
 	var energy := daughter.get_component(EnergyComponent) as EnergyComponent
 	var relations := daughter.get_component(RelationComponent) as RelationComponent
 	var talents := daughter.get_component(TalentListComponent) as TalentListComponent
+
+	# EasyEvent 联动：订阅只标脏（dirty 用字典当可变盒子），渲染循环开头消费；
+	# 挂起期间的外部变更等下一轮渲染才上屏，不在 await 里重入。
+	var dirty := {"flag": false, "kind": "", "count": 0}
+	var on_game_changed := func(payload: Dictionary) -> void:
+		dirty["flag"] = true
+		dirty["kind"] = str(payload.get("kind", ""))
+		dirty["count"] = int(dirty["count"]) + 1
+	var un: UnRegister = game.game_changed.register(on_game_changed)
 
 	while true:
 		Era.clear()
@@ -33,6 +48,8 @@ func run(context: EventContext) -> GDScript:
 		await Era.screen(Era.grid(2).child([
 			Era.cell("属性", Era.Style.DIM),
 			Era.cell("数值", Era.Style.DIM, HORIZONTAL_ALIGNMENT_CENTER),
+			Era.cell("天数"),
+			Era.cell(str(game.day), Era.Style.ACCENT, HORIZONTAL_ALIGNMENT_CENTER),
 			Era.cell("生命"),
 			Era.cell(str(life.value) if life != null else "—", Era.Style.ACCENT, HORIZONTAL_ALIGNMENT_CENTER),
 			Era.cell("体力"),
@@ -47,6 +64,10 @@ func run(context: EventContext) -> GDScript:
 		#endregion 角色状态表格
 
 		Era.print_rule()
+		# 消费脏标记：挂起期间累积的外部模型变更在这里报出来（然后清掉）。
+		if dirty["flag"]:
+			Era.print("外部变更：%s（第 %d 次）" % [dirty["kind"], dirty["count"]], Era.Style.DIM)
+			dirty["flag"] = false
 		Era.print("要改哪个？")
 		Era.print_button("生命 -10", 0)
 		Era.print_button("体力 -10", 1)
@@ -56,6 +77,7 @@ func run(context: EventContext) -> GDScript:
 
 		var picked: int = await Era.input()
 		if picked == 4:
+			un.un_register()
 			return load(DayStartPath) as GDScript
 		if picked == 0 and life != null:
 			life.hurt(10)
