@@ -139,6 +139,24 @@ func print_wait(
 	_print_text(text, style, align)
 	await wait_key()
 
+
+## 链式词族的“等待动词”：打印一行，然后等任意键或鼠标左键。
+## [br][br]
+## 与 [method print_wait] 行为完全一致（一行委托），区别只在词族归属：
+## [b]名词工厂[/b]（[method text] / [method btn] / [method grid] / …）永远只返回
+## spec、不自己上屏；[b]动词[/b]（[method print_wait] / 本方法 / [method show] /
+## [method screen] / [method input] / [method wait_key] / [method clear]）立即作用。
+## 带 [code]_wait[/code] 后缀 = 协程，调用必须 [code]await[/code]。
+## [codeblock]
+## await Era.text_wait("叮咚~门铃忽然间响起")
+## [/codeblock]
+func text_wait(
+	text: String,
+	style: Era.Style = Style.NORMAL,
+	align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT
+) -> void:
+	await print_wait(text, style, align)
+
 	
 ## 追加一个按钮行。
 ## [br][br]
