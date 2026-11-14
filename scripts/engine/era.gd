@@ -21,18 +21,18 @@ extends Node
 ## 事件返回下一个事件脚本就继续跑，返回 [code]null[/code] 就结束。
 ## 没有 goto，也不换场景。
 
-## 文字样式；具体颜色取自 [code]res://scripts/engine/era_palette.tres[/code]。
+## 文字样式；具体颜色取自 [code]res://scripts/engine/ui/era_palette.tres[/code]。
 enum Style { NORMAL, DIM, ACCENT, DANGER }
 
-const PALETTE_PATH := "res://scripts/engine/era_palette.tres"
-const SCREEN_SCENE := preload("res://scripts/engine/era_screen.tscn")
-const TEXT_ROW_SCENE := preload("res://scripts/engine/rows/text_row.tscn")
-const BUTTON_ROW_SCENE := preload("res://scripts/engine/rows/button_row.tscn")
-const RULE_ROW_SCENE := preload("res://scripts/engine/rows/rule_row.tscn")
-const GRID_ROW_SCENE := preload("res://scripts/engine/rows/grid_row.tscn")
-const ASCII_MAP_ROW_SCENE := preload("res://scripts/engine/rows/ascii_map_row.tscn")
-const PANEL_BLOCK_SCENE := preload("res://scripts/engine/rows/panel_block.tscn")
-const TAB_BLOCK_SCENE := preload("res://scripts/engine/rows/tab_block.tscn")
+const PALETTE_PATH := "res://scripts/engine/ui/era_palette.tres"
+const SCREEN_SCENE := preload("res://scripts/engine/ui/era_screen.tscn")
+const TEXT_ROW_SCENE := preload("res://scripts/engine/ui/rows/text_row.tscn")
+const BUTTON_ROW_SCENE := preload("res://scripts/engine/ui/rows/button_row.tscn")
+const RULE_ROW_SCENE := preload("res://scripts/engine/ui/rows/rule_row.tscn")
+const GRID_ROW_SCENE := preload("res://scripts/engine/ui/rows/grid_row.tscn")
+const ASCII_MAP_ROW_SCENE := preload("res://scripts/engine/ui/rows/ascii_map_row.tscn")
+const PANEL_BLOCK_SCENE := preload("res://scripts/engine/ui/rows/panel_block.tscn")
+const TAB_BLOCK_SCENE := preload("res://scripts/engine/ui/rows/tab_block.tscn")
 
 ## 壳所在的画布层。
 ## [br][br]
@@ -223,21 +223,21 @@ func print_gap(count: int = 1) -> void:
 ## 用 [method show] / [method screen] 提交。builder 只收集与命令式 API 完全相同的
 ## 数据字典，提交走同一套 [code]_commit_*[/code] 助手（与旧命令式 API 行为等价）。
 ## 用 [code]preload + .new()[/code]，不依赖全局类缓存。
-const EraNodeBuilder := preload("res://scripts/engine/builders/era_node_builder.gd")
-const EraTextBuilder := preload("res://scripts/engine/builders/era_text_builder.gd")
-const EraTextWaitBuilder := preload("res://scripts/engine/builders/era_text_wait_builder.gd")
-const EraButtonBuilder := preload("res://scripts/engine/builders/era_button_builder.gd")
-const EraToggleBuilder := preload("res://scripts/engine/builders/era_toggle_builder.gd")
-const EraCellBuilder := preload("res://scripts/engine/builders/era_cell_builder.gd")
-const EraRuleBuilder := preload("res://scripts/engine/builders/era_rule_builder.gd")
-const EraGapBuilder := preload("res://scripts/engine/builders/era_gap_builder.gd")
-const EraMapBuilder := preload("res://scripts/engine/builders/era_map_builder.gd")
-const EraHBoxBuilder := preload("res://scripts/engine/builders/era_hbox_builder.gd")
-const EraGridBuilder := preload("res://scripts/engine/builders/era_grid_builder.gd")
-const EraPanelBuilder := preload("res://scripts/engine/builders/era_panel_builder.gd")
-const EraPanelsBuilder := preload("res://scripts/engine/builders/era_panels_builder.gd")
-const EraTabBuilder := preload("res://scripts/engine/builders/era_tab_builder.gd")
-const EraTabsBuilder := preload("res://scripts/engine/builders/era_tabs_builder.gd")
+const EraNodeBuilder := preload("res://scripts/engine/ui/builders/era_node_builder.gd")
+const EraTextBuilder := preload("res://scripts/engine/ui/builders/era_text_builder.gd")
+const EraTextWaitBuilder := preload("res://scripts/engine/ui/builders/era_text_wait_builder.gd")
+const EraButtonBuilder := preload("res://scripts/engine/ui/builders/era_button_builder.gd")
+const EraToggleBuilder := preload("res://scripts/engine/ui/builders/era_toggle_builder.gd")
+const EraCellBuilder := preload("res://scripts/engine/ui/builders/era_cell_builder.gd")
+const EraRuleBuilder := preload("res://scripts/engine/ui/builders/era_rule_builder.gd")
+const EraGapBuilder := preload("res://scripts/engine/ui/builders/era_gap_builder.gd")
+const EraMapBuilder := preload("res://scripts/engine/ui/builders/era_map_builder.gd")
+const EraHBoxBuilder := preload("res://scripts/engine/ui/builders/era_hbox_builder.gd")
+const EraGridBuilder := preload("res://scripts/engine/ui/builders/era_grid_builder.gd")
+const EraPanelBuilder := preload("res://scripts/engine/ui/builders/era_panel_builder.gd")
+const EraPanelsBuilder := preload("res://scripts/engine/ui/builders/era_panels_builder.gd")
+const EraTabBuilder := preload("res://scripts/engine/ui/builders/era_tab_builder.gd")
+const EraTabsBuilder := preload("res://scripts/engine/ui/builders/era_tabs_builder.gd")
 
 
 ## 文字行 builder；样式颜色按 [code]_style_color[/code] 同表换算后收进字典。
