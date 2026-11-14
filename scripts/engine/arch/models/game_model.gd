@@ -27,13 +27,19 @@ var protagonist_id: StringName = &"player"
 ## 状态变更广播：载荷 [code]{kind: "day" / "flags" / "character_book" / "snapshot", ...}[/code]。
 var game_changed: EasyEvent = EasyEvent.new()
 
+## 角色组件字段值变更广播（R2 事件链终点，与 [member game_changed] 分开、不混用）：
+## 订阅当前 [member character_book].character_changed 后触发，载荷
+## [code]{character_id, component, field, old, new}[/code]。
+## [method set_character_book] / [method apply_snapshot] 换书时重订新书。
+var character_changed_event: EasyEvent = EasyEvent.new()
+
 
 func get_model_name() -> String:
 	return "Game"
 
 
 func init() -> void:
-	pass
+	_bind_book()
 
 
 ## 设置天数，广播 [code]{kind: "day", day}[/code]。
@@ -61,11 +67,14 @@ func remove_flag(key: StringName) -> void:
 
 ## 整表挂载角色簿（引擎装配 / 读档入口），同步主角 id，
 ## 广播 [code]{kind: "character_book"}[/code]。传 [code]null[/code] 忽略。
+## 换书时把 [member character_changed_event] 的订阅重订到新书。
 func set_character_book(book: CharacterBook) -> void:
 	if book == null:
 		return
+	_unbind_book()
 	character_book = book
 	protagonist_id = book.protagonist_id
+	_bind_book()
 	game_changed.trigger({"kind": "character_book"})
 
 
@@ -81,11 +90,42 @@ func to_snapshot() -> GameState:
 
 ## 读档回灌：从快照恢复全部字段（flags 为模型自有副本），
 ## 并广播 [code]{kind: "snapshot"}[/code] 让订阅方整屏刷新。传 [code]null[/code] 忽略。
+## 换书时把 [member character_changed_event] 的订阅重订到新书。
 func apply_snapshot(snapshot: GameState) -> void:
 	if snapshot == null:
 		return
 	day = snapshot.day
 	flags = snapshot.flags.duplicate()
+	_unbind_book()
 	character_book = snapshot.character_book
 	protagonist_id = snapshot.character_book.protagonist_id
+	_bind_book()
 	game_changed.trigger({"kind": "snapshot"})
+
+
+# ---------- 组件变更事件链 ----------
+
+## 把当前角色簿的 [signal CharacterBook.character_changed] 接到本模型（重复连接有守卫）。
+func _bind_book() -> void:
+	if character_book == null:
+		return
+	if character_book.character_changed.is_connected(_on_book_character_changed):
+		return
+	character_book.character_changed.connect(_on_book_character_changed)
+
+
+## 换书前断开旧书的转发连接（没接上时是空操作）。
+func _unbind_book() -> void:
+	if character_book != null and character_book.character_changed.is_connected(_on_book_character_changed):
+		character_book.character_changed.disconnect(_on_book_character_changed)
+
+
+## 角色组件字段值变化 → [member character_changed_event] 的载荷组装。
+func _on_book_character_changed(character: Character, component: CharacterComponent, field: StringName, old_value: Variant, new_value: Variant) -> void:
+	character_changed_event.trigger({
+		"character_id": character.id,
+		"component": component,
+		"field": field,
+		"old": old_value,
+		"new": new_value,
+	})

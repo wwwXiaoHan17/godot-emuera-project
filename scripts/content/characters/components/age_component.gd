@@ -29,6 +29,7 @@ func increase(amount: int) -> void:
 		return
 	var previous := value
 	value += amount
+	_emit_changed(&"value", previous, value)
 	_mark_changed(&"value")
 	_after_change(previous)
 
@@ -43,6 +44,7 @@ func set_value(v: int) -> void:
 		died_age = v + 1
 	var previous := value
 	value = v
+	_emit_changed(&"value", previous, value)
 	_mark_changed(&"value")
 	_after_change(previous)
 
@@ -58,5 +60,7 @@ func _after_change(previous: int) -> void:
 func decrease(amount: int) -> void:
 	if amount <= 0:
 		return
+	var old := value
 	value = maxi(value - amount, 1)
+	_emit_changed(&"value", old, value)
 	_mark_changed(&"value")

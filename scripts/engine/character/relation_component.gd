@@ -44,6 +44,7 @@ func set_relation_to(other: StringName, value: int) -> void:
 		relations.append(entry)
 	entry.relation = clamped
 	if old != clamped:
+		_emit_changed(&"relations", old, clamped)
 		relation_changed.emit(other, clamped)
 		_mark_changed(&"relations")
 
@@ -71,6 +72,7 @@ func set_callname_for(other: StringName, value: String) -> void:
 		relations.append(entry)
 	entry.callname = value
 	if old != value:
+		_emit_changed(&"callname", old, value)
 		callname_changed.emit(other, value)
 		_mark_changed(&"callname")
 

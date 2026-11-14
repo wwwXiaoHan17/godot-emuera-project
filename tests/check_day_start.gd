@@ -149,8 +149,9 @@ func _ready() -> void:
 	if Era.row_count() != 12:
 		failures.append("面板动作后应多 1 行“现在”，实际 %d" % Era.row_count())
 	Era._resolve_key()
-	if Era.row_count() != 11:
-		failures.append("重画角色面板后应回到 11 行，实际 %d" % Era.row_count())
+	# R2 组件变更事件链：面板自己的按钮改值也走 changed 链，重画时多一行「数值变更」。
+	if Era.row_count() != 12:
+		failures.append("重画角色面板后应为 12 行（11 + 组件数值变更行），实际 %d" % Era.row_count())
 
 	# 返回第 1 天
 	Era._choose(4)

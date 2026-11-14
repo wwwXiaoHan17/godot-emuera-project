@@ -24,6 +24,7 @@ func set_flag(flag: StringName, value: int) -> void:
 	if old == value:
 		return
 	values[flag] = value
+	_emit_changed(&"values", old, value)
 	_mark_changed(&"values")
 
 

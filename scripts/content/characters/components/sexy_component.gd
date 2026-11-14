@@ -34,21 +34,27 @@ func _init() -> void:
 
 ## 增性欲值；等级随之刷新。
 func increased(value: int) -> void:
+	var old := sexy_value
 	sexy_value += value
+	_emit_changed(&"sexy_value", old, sexy_value)
 	_mark_changed(&"sexy_value")
 	_refresh_sexy_level()
 
 
 ## 减性欲值；等级随之刷新。
 func decreased(value: int) -> void:
+	var old := sexy_value
 	sexy_value -= value
+	_emit_changed(&"sexy_value", old, sexy_value)
 	_mark_changed(&"sexy_value")
 	_refresh_sexy_level()
 
 
 ## 直接设定性欲值；等级随之刷新。
 func set_value(v: int) -> void:
+	var old := sexy_value
 	sexy_value = v
+	_emit_changed(&"sexy_value", old, sexy_value)
 	_mark_changed(&"sexy_value")
 	_refresh_sexy_level()
 
@@ -58,7 +64,9 @@ func _refresh_sexy_level() -> void:
 	var level: int = SexyLevel.DISGUST if sexy_value < 0 else _level_for(sexy_value)
 	if level == sexy_level:
 		return
+	var old := sexy_level
 	sexy_level = level
+	_emit_changed(&"sexy_level", old, level)
 	_mark_changed(&"sexy_level")
 
 

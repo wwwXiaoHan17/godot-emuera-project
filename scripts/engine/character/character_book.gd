@@ -15,6 +15,11 @@ signal character_removed(character: Character)
 ## 主角改绑后发出（[param old_id] → [param new_id]；见 [method set_protagonist]）。
 signal protagonist_changed(old_id: StringName, new_id: StringName)
 
+## 角色组件字段值变化时转发（R2 事件链中段）：由 [method add] 接上、
+## [method remove] 断开的 [signal Character.component_changed] 汇聚而来；
+## GameModel 订阅本信号再转成 EasyEvent character_changed_event。
+signal character_changed(character: Character, component: CharacterComponent, field: StringName, old_value: Variant, new_value: Variant)
+
 ## to_save_dict 里存放组件静态资源引用的保留键。
 const STATIC_REFS_KEY := "__static_refs__"
 ## to_save_dict 里内联子资源（如 [RelationEntry]）的标记键。
@@ -36,8 +41,10 @@ func add(character: Character) -> Character:
 	var existing := find(character.id)
 	if existing != null:
 		characters.erase(existing)
+		existing.component_changed.disconnect(_on_character_changed)
 		character_removed.emit(existing)
 	characters.append(character)
+	_wire_character(character)
 	character_added.emit(character)
 	return character
 
@@ -47,9 +54,24 @@ func remove(id: StringName) -> Character:
 	var existing := find(id)
 	if existing == null:
 		return null
+	existing.component_changed.disconnect(_on_character_changed)
 	characters.erase(existing)
 	character_removed.emit(existing)
 	return existing
+
+
+# ---------- 组件变更事件链 ----------
+
+## 把角色的 [signal Character.component_changed] 接到本表（重复连接有守卫）。
+func _wire_character(character: Character) -> void:
+	if character == null or character.component_changed.is_connected(_on_character_changed):
+		return
+	character.component_changed.connect(_on_character_changed)
+
+
+## 角色组件字段值变化的汇聚点：原样转发 [signal character_changed]。
+func _on_character_changed(character: Character, component: CharacterComponent, field: StringName, old_value: Variant, new_value: Variant) -> void:
+	character_changed.emit(character, component, field, old_value, new_value)
 
 
 ## 寻找角色

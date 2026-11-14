@@ -24,12 +24,22 @@ func run(context: EventContext) -> GDScript:
 		dirty["kind"] = str(payload.get("kind", ""))
 		dirty["count"] = int(dirty["count"]) + 1
 	var un: UnRegister = game.game_changed.register(on_game_changed)
+	# 组件数值变更链（R2）：同样只标脏，渲染时消费一次。
+	var char_dirty := {"flag": false, "field": "", "old": "", "new": "", "count": 0}
+	var on_character_changed := func(payload: Dictionary) -> void:
+		char_dirty["flag"] = true
+		char_dirty["field"] = str(payload.get("field", ""))
+		char_dirty["old"] = str(payload.get("old", ""))
+		char_dirty["new"] = str(payload.get("new", ""))
+		char_dirty["count"] = int(char_dirty["count"]) + 1
+	var char_un: UnRegister = game.character_changed_event.register(on_character_changed)
 
 	Era.clear()
 	if daughter == null:
 		Era.print("找不到女儿角色。", Era.Style.DANGER)
 		await Era.wait_key()
 		un.un_register()
+		char_un.un_register()
 		return null
 
 	Era.print_rule()
@@ -77,10 +87,16 @@ func run(context: EventContext) -> GDScript:
 	if dirty["flag"]:
 		Era.print("外部变更：%s（第 %d 次）" % [dirty["kind"], dirty["count"]], Era.Style.DIM)
 		dirty["flag"] = false
+	if char_dirty["flag"]:
+		Era.print("数值变更：%s %s→%s（第 %d 次）" % [
+			char_dirty["field"], char_dirty["old"], char_dirty["new"], char_dirty["count"],
+		], Era.Style.DIM)
+		char_dirty["flag"] = false
 
 	Era.print_rule()
 	await Era.print_wait("按任意键返回。", Era.Style.DIM)
 	un.un_register()
+	char_un.un_register()
 	return DayStart
 
 

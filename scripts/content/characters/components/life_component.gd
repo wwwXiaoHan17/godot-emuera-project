@@ -22,7 +22,9 @@ func component_type() -> Script:
 func hurt(amount: int) -> void:
 	if amount <= 0:
 		return
+	var old := value
 	value = clampi(value - amount, 0, max_value)
+	_emit_changed(&"value", old, value)
 	_mark_changed(&"value")
 
 
@@ -30,7 +32,9 @@ func hurt(amount: int) -> void:
 func heal(amount: int) -> void:
 	if amount <= 0:
 		return
+	var old := value
 	value = clampi(value + amount, 0, max_value)
+	_emit_changed(&"value", old, value)
 	_mark_changed(&"value")
 
 

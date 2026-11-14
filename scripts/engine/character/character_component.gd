@@ -15,6 +15,14 @@ extends Resource
 ## 组件字段变化时发出。[param what] 是变化的字段名（如 &"value"）。
 signal component_changed(what: StringName)
 
+## 组件字段值变化时发出（R2 事件链的源头，带前后值）。
+## [param component] 是发件组件自身；[param field] 是字段名（如 &"value"）；
+## [param old_value] / [param new_value] 是变更前后的值。
+## 由 [Character] → [CharacterBook] → [GameModel.character_changed_event] 逐层转发。
+## [br][br]
+## 命名说明：不叫 [code]changed[/code]——[Resource] 基类已占用该信号名（重定义报错）。
+signal field_changed(component: CharacterComponent, field: StringName, old_value: Variant, new_value: Variant)
+
 ## 允许进存档的字段类型；清单外的成员直接跳过。
 const FIELD_WHITELIST := [
 	TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_STRING_NAME,
@@ -223,6 +231,14 @@ func _debug_name() -> String:
 ## 不要在外面直接 emit，采用统一出口。
 func _mark_changed(what: StringName) -> void:
 	component_changed.emit(what)
+
+
+## 组件字段值变化的统一出口（受保护）：发 [signal field_changed]（带前后值）。
+## [br][br]
+## 子类改值方法先存旧值、落新值，再调本方法；与 [method _mark_changed]
+## 并行不悖（旧信号保留兼容，新信号走事件链）。
+func _emit_changed(field: StringName, old_value: Variant, new_value: Variant) -> void:
+	field_changed.emit(self, field, old_value, new_value)
 
 
 ## 组件的“静态资源引用”（例如口上组件里的 [KojoBook]）。

@@ -37,6 +37,15 @@ func run(context: EventContext) -> GDScript:
 		dirty["kind"] = str(payload.get("kind", ""))
 		dirty["count"] = int(dirty["count"]) + 1
 	var un: UnRegister = game.game_changed.register(on_game_changed)
+	# 组件数值变更链（R2）：同样只标脏，下一轮渲染显示「数值变更」行。
+	var char_dirty := {"flag": false, "field": "", "old": "", "new": "", "count": 0}
+	var on_character_changed := func(payload: Dictionary) -> void:
+		char_dirty["flag"] = true
+		char_dirty["field"] = str(payload.get("field", ""))
+		char_dirty["old"] = str(payload.get("old", ""))
+		char_dirty["new"] = str(payload.get("new", ""))
+		char_dirty["count"] = int(char_dirty["count"]) + 1
+	var char_un: UnRegister = game.character_changed_event.register(on_character_changed)
 
 	while true:
 		Era.clear()
@@ -68,6 +77,12 @@ func run(context: EventContext) -> GDScript:
 		if dirty["flag"]:
 			Era.print("外部变更：%s（第 %d 次）" % [dirty["kind"], dirty["count"]], Era.Style.DIM)
 			dirty["flag"] = false
+		# 消费组件数值变更链的脏标记（含面板自己的按钮改值，下一轮可见）。
+		if char_dirty["flag"]:
+			Era.print("数值变更：%s %s→%s（第 %d 次）" % [
+				char_dirty["field"], char_dirty["old"], char_dirty["new"], char_dirty["count"],
+			], Era.Style.DIM)
+			char_dirty["flag"] = false
 		Era.print("要改哪个？")
 		Era.print_button("生命 -10", 0)
 		Era.print_button("体力 -10", 1)
@@ -78,6 +93,7 @@ func run(context: EventContext) -> GDScript:
 		var picked: int = await Era.input()
 		if picked == 4:
 			un.un_register()
+			char_un.un_register()
 			return load(DayStartPath) as GDScript
 		if picked == 0 and life != null:
 			life.hurt(10)

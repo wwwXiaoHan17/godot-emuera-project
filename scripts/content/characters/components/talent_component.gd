@@ -25,7 +25,9 @@ func _init() -> void:
 
 
 func set_talents(talents: Array[StringName]) -> void:
+	var old: Array[StringName] = selected.duplicate()
 	selected = talents.duplicate()
+	_emit_changed(&"selected", old, selected)
 	_mark_changed(&"selected")
 
 

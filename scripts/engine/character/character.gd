@@ -26,6 +26,11 @@ extends Resource
 var _type_index: Dictionary[Script, CharacterComponent] = {}
 var _index_dirty := true
 
+## 组件字段值变化时转发（R2 事件链中段）：由 [method add_component] 接上、
+## [method remove_component] 断开的组件 [signal CharacterComponent.field_changed] 汇聚而来，
+## 再由 [CharacterBook.character_changed] 继续向上转发到 GameModel。
+signal component_changed(character: Character, component: CharacterComponent, field: StringName, old_value: Variant, new_value: Variant)
+
 
 # ---------- 组件 ----------
 
@@ -42,7 +47,9 @@ func add_component(component: CharacterComponent) -> CharacterComponent:
 	var old: CharacterComponent = _type_index.get(identity, null)
 	if old != null:
 		components.erase(old)
+		old.field_changed.disconnect(_on_component_changed)
 	components.append(component)
+	_wire_component(component)
 	_rebuild_index()
 	return component
 
@@ -84,6 +91,7 @@ func remove_component(type: Script) -> void:
 	var component_item: CharacterComponent = _type_index.get(type, null)
 	if component_item == null:
 		return
+	component_item.field_changed.disconnect(_on_component_changed)
 	components.erase(component_item)
 	_rebuild_index()
 
@@ -164,3 +172,17 @@ func _script_name(script: Script) -> String:
 	if script.get_global_name() != "":
 		return script.get_global_name()
 	return script.resource_path if script.resource_path != "" else "<匿名脚本>"
+
+
+# ---------- 组件变更事件链 ----------
+
+## 把组件的 [signal CharacterComponent.field_changed] 接到本角色（重复连接有守卫）。
+func _wire_component(component: CharacterComponent) -> void:
+	if component == null or component.field_changed.is_connected(_on_component_changed):
+		return
+	component.field_changed.connect(_on_component_changed)
+
+
+## 组件字段值变化的汇聚点：补上发件角色后转发 [signal component_changed]。
+func _on_component_changed(component: CharacterComponent, field: StringName, old_value: Variant, new_value: Variant) -> void:
+	component_changed.emit(self, component, field, old_value, new_value)
