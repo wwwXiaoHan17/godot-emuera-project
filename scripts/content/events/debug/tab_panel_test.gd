@@ -11,25 +11,50 @@ extends EraEvent
 
 func run(_context: EventContext) -> GDScript:
 	Era.clear()
-	Era.screen(
-		Era.tabs(20)
-			.child(Era.tab("     测试    ").child(Era.text("123")))
-			.child(Era.tab("    测试2    ").child(Era.btn("按钮1", 1)))
-			.child(Era.tab("    测试3    ")
-				.child(Era.btn("按钮1", 2))
-				.child(Era.btn("按钮999", 999)))
-			.child(Era.tab("    测试4    ")
-				.child(Era.panels()
-					.child(Era.panel(30, 25, 200, 450, 12)
-						.child(Era.text("信息面板", Era.Style.NORMAL, HORIZONTAL_ALIGNMENT_CENTER))
-						.child(Era.hbox()
-							.child(Era.text("角色名字："))
-							.child(Era.btn("寒", 0, HORIZONTAL_ALIGNMENT_LEFT, true)))
-						.child(Era.hbox()
-							.child(Era.text("性  别："))
-							.child(Era.btn("男", 2, HORIZONTAL_ALIGNMENT_LEFT, true))))
-					.child(Era.panel(275, 25, 550, 450, 12).child(Era.text("123")))
-					.child(Era.panel(855, 25, 200, 450, 12).child(Era.text("123"))))))
+	await Era.screen(
+		Era.tabs(20).child(
+			Era.tab("     测试    ").child(
+				Era.text("123")
+			)
+		).child(
+			Era.tab("    测试2    ").child(
+				Era.btn("按钮1", 1)
+			)
+		).child(
+			Era.tab("    测试3    ").child(
+				Era.btn("按钮1", 2)
+			).child(
+				Era.btn("按钮999", 999)
+			)
+		).child(
+			Era.tab("    测试4    ").child(
+				Era.panels().child(
+					Era.panel(30, 25, 200, 450, 12).child(
+						Era.text("信息面板", Era.Style.NORMAL, HORIZONTAL_ALIGNMENT_CENTER)
+					).child(
+						Era.hbox().child(
+							Era.text("角色名字：")
+						).child(
+							Era.btn("寒", 0, HORIZONTAL_ALIGNMENT_LEFT, true)
+						)
+					).child(
+						Era.hbox().child(
+							Era.text("性  别：")
+						).child(
+							Era.btn("男", 2, HORIZONTAL_ALIGNMENT_LEFT, true))
+						)
+					).child(
+						Era.panel(275, 25, 550, 450, 12).child(
+							Era.text("123")
+						)
+					).child(
+						Era.panel(855, 25, 200, 450, 12).child(
+							Era.text("123")
+						)
+					)
+				)
+		)
+	)
 
 	var result: int = await Era.input()
 	match result:

@@ -139,24 +139,6 @@ func print_wait(
 	_print_text(text, style, align)
 	await wait_key()
 
-
-## 链式词族的“等待动词”：打印一行，然后等任意键或鼠标左键。
-## [br][br]
-## 与 [method print_wait] 行为完全一致（一行委托），区别只在词族归属：
-## [b]名词工厂[/b]（[method text] / [method btn] / [method grid] / …）永远只返回
-## spec、不自己上屏；[b]动词[/b]（[method print_wait] / 本方法 / [method show] /
-## [method screen] / [method input] / [method wait_key] / [method clear]）立即作用。
-## 带 [code]_wait[/code] 后缀 = 协程，调用必须 [code]await[/code]。
-## [codeblock]
-## await Era.text_wait("叮咚~门铃忽然间响起")
-## [/codeblock]
-func text_wait(
-	text: String,
-	style: Era.Style = Style.NORMAL,
-	align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT
-) -> void:
-	await print_wait(text, style, align)
-
 	
 ## 追加一个按钮行。
 ## [br][br]
@@ -358,6 +340,7 @@ func print_gap(count: int = 1) -> void:
 ## 用 [code]preload + .new()[/code]，不依赖全局类缓存。
 const EraNodeBuilder := preload("res://scripts/engine/builders/era_node_builder.gd")
 const EraTextBuilder := preload("res://scripts/engine/builders/era_text_builder.gd")
+const EraTextWaitBuilder := preload("res://scripts/engine/builders/era_text_wait_builder.gd")
 const EraButtonBuilder := preload("res://scripts/engine/builders/era_button_builder.gd")
 const EraToggleBuilder := preload("res://scripts/engine/builders/era_toggle_builder.gd")
 const EraCellBuilder := preload("res://scripts/engine/builders/era_cell_builder.gd")
@@ -379,6 +362,23 @@ func text(
 	align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT
 ) -> EraTextBuilder:
 	return EraTextBuilder.new(text, _style_color(style), align)
+
+
+## 等待文字行 builder：提交时先上屏这一行、再等任意键。
+## [br][br]
+## 只能放在 [method screen] 的数组里（单块也传 [method screen]，它收单 builder 或数组）；
+## 写进 [method show] 或容器（页签/面板/格子/横排）会被警告忽略。
+## [method screen] 因此可能挂起——**调用必须写 [code]await[/code]**（不含 wait 时 await 无害）。
+## [codeblock]
+## await Era.screen([Era.text("行1"), Era.text_wait("行2，停一下"), Era.text("行3")])
+## await Era.screen(Era.text_wait("顶层单行等键"))
+## [/codeblock]
+func text_wait(
+	text: String,
+	style: Era.Style = Style.NORMAL,
+	align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT
+) -> EraTextWaitBuilder:
+	return EraTextWaitBuilder.new(text, _style_color(style), align)
 
 
 ## 动作按钮 builder；[param hide_number] 为 true 时按钮文字不带 [code][编号][/code] 前缀。
@@ -461,6 +461,10 @@ func tabs(rows: int) -> EraTabsBuilder:
 func show(builder: EraNodeBuilder) -> Variant:
 	if builder == null:
 		return null
+	if is_instance_of(builder, EraTextWaitBuilder):
+		push_warning("Era：text_wait 要用 await Era.screen(...) 提交（show 不等键）")
+		builder._mark_consumed()
+		return null
 	var product: Variant = null
 	var b: Variant = builder
 	if is_instance_of(builder, EraTabsBuilder):
@@ -477,25 +481,30 @@ func show(builder: EraNodeBuilder) -> Variant:
 		)
 	elif is_instance_of(builder, EraHBoxBuilder) or is_instance_of(builder, EraPanelBuilder) or is_instance_of(builder, EraTabBuilder):
 		push_warning("Era：hbox/panel 只能作为容器孩子")
+		builder._mark_consumed()
 		return null
 	else:
 		product = _commit_top_item(builder.to_item())
 	if product != null:
 		builder.apply_properties(product)
+	builder._mark_consumed()
 	return product
 
 
 ## 按序提交每个非 null 孩子（不清屏：之前的行还在），返回产物数组。
 ## [br][br]
+## 含 [method text_wait] 时逐行等键：**调用必须写 [code]await[/code]**
+## （不含 wait 时 await 无害）。
+## [br][br]
 ## GDScript 不支持用户可变参数（[code]*children[/code] 解析不过），所以两种传法都收：
-## 单个 builder（[code]Era.screen(Era.tabs(...))[/code]，试点事件就这么写）或
-## builder 数组（[code]Era.screen([a, b, c])[/code]）；数组里的 null 会被跳过。
+## 单个 builder（[code]await Era.screen(Era.tabs(...))[/code]，试点事件就这么写）或
+## builder 数组（[code]await Era.screen([a, b, c])[/code]）；数组里的 null 会被跳过。
 func screen(children) -> Array:
 	var products: Array = []
 	if children == null:
 		return products
 	if is_instance_of(children, EraNodeBuilder):
-		products.append(show(children))
+		products.append(await _screen_one(children))
 		return products
 	if not (children is Array):
 		push_warning("Era：screen 收单个 builder 或 builder 数组")
@@ -503,8 +512,21 @@ func screen(children) -> Array:
 	for child in children:
 		if child == null:
 			continue
-		products.append(show(child))
+		products.append(await _screen_one(child))
 	return products
+
+
+## 单个孩子的提交：text_wait 走「上屏→等键」，其余走 [method show]。
+## [method screen] 是协程（可能停键），调用点必须写 [code]await[/code]。
+func _screen_one(builder: Variant) -> Variant:
+	if is_instance_of(builder, EraTextWaitBuilder):
+		var product: Variant = _commit_top_item(builder.to_item())
+		if product != null:
+			builder.apply_properties(product)
+			builder._mark_consumed()
+			await wait_key()
+		return product
+	return show(builder)
 
 
 ## 顶层叶子提交：走与 print_* 完全相同的现管线（含格子 / 容器收集模式的中途拦截），
@@ -512,7 +534,10 @@ func screen(children) -> Array:
 ## [method print_cell] / [method print_rule] / [method print_map] / [method print_gap]。
 ## 返回新建的行节点；被收进格子 / 容器或被警告忽略时返回 [code]null[/code]。
 func _commit_top_item(item: Dictionary) -> Variant:
-	match str(item.get("kind", "")):
+	var kind := str(item.get("kind", ""))
+	if kind == "text_wait":
+		kind = "text"
+	match kind:
 		"text":
 			if _container_add_item(item):
 				return null
@@ -614,6 +639,9 @@ func _fluent_items(children: Array, grid_width: float, allow_panels: bool) -> Ar
 			continue
 		if is_instance_of(c, EraPanelBuilder):
 			push_warning("Era：面板要写在 Era.panels() 里（Era.panel 不能单独作为孩子）")
+			continue
+		if is_instance_of(c, EraTextWaitBuilder):
+			push_warning("Era：text_wait 不能写进容器（页签/面板/格子/横排），只能放 screen 数组")
 			continue
 		if is_instance_of(c, EraGridBuilder):
 			var grid_item: Dictionary = c.to_item()

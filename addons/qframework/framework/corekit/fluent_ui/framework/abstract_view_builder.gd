@@ -10,7 +10,14 @@ func apply_properties(node):
 		property_setter.call(node)
 	return node
 
-func child(child_builder:AbstractViewBuilder):
+## [local patch my-test 2026-11-14] 参数去掉静态类型并支持数组：
+## GDScript 子类覆写要求参数类型与父类一致，若参数保持 AbstractViewBuilder，
+## Era 链式层无法让 child 接受 builder 数组（2026-11-14 grill 决策）。
+func child(child_builder):
+	if child_builder is Array:
+		for one in child_builder:
+			child(one)
+		return self
 	child_builders.append(child_builder)
 	return self
 	
