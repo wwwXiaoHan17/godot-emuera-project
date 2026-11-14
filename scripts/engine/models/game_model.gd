@@ -1,0 +1,91 @@
+class_name GameModel
+extends AbstractModel
+## GameModel, 游戏状态模型（QFramework Model 层）
+##
+## 原 [GameState] 的字段迁入这里（字段同名、语义不变）：天数 / 全局标记 / 角色表 / 主角 id。
+## [GameState] Resource 降级为**存档快照类型**：[method to_snapshot] 取数、
+## [method apply_snapshot] 回灌，JSON schema 零变化。
+## [br][br]
+## 所有写方法都经 [member game_changed] 广播（EasyEvent，载荷 [code]{kind, ...}[/code]）。
+## 订阅方（面板联动等）只**标脏**、在下一次渲染循环消费新值，
+## 绝不在挂起的 [code]await[/code] 里重入渲染。
+
+## 游戏天数；从 1 开始，随存档往返。
+var day: int = 1
+
+## 全局非角色变量容器（对标 Emuera 的 FLAG）：键为英文变量名，值为整数。
+## 角色侧标记用 [FlagTableComponent]，不放在这里。
+var flags: Dictionary[StringName, int] = {}
+
+## 多角色：角色表（id → Character）；所有角色数据都从这里取。
+var character_book: CharacterBook = CharacterBook.new()
+
+## 玩家主角 id。跟随 [member character_book] 的主角绑定
+## （[method set_character_book] / [method apply_snapshot] 时同步刷新）。
+var protagonist_id: StringName = &"player"
+
+## 状态变更广播：载荷 [code]{kind: "day" / "flags" / "character_book" / "snapshot", ...}[/code]。
+var game_changed: EasyEvent = EasyEvent.new()
+
+
+func get_model_name() -> String:
+	return "Game"
+
+
+func init() -> void:
+	pass
+
+
+## 设置天数，广播 [code]{kind: "day", day}[/code]。
+func set_day(value: int) -> void:
+	day = value
+	game_changed.trigger({"kind": "day", "day": day})
+
+
+## 天数前进 [param count] 天（默认 1）；广播同 [method set_day]。
+func add_day(count: int = 1) -> void:
+	set_day(day + count)
+
+
+## 写一个全局标记，广播 [code]{kind: "flags", key, value}[/code]。
+func set_flag(key: StringName, value: int) -> void:
+	flags[key] = value
+	game_changed.trigger({"kind": "flags", "key": key, "value": value})
+
+
+## 删除一个全局标记，广播 [code]{kind: "flags", key, removed: true}[/code]。
+func remove_flag(key: StringName) -> void:
+	flags.erase(key)
+	game_changed.trigger({"kind": "flags", "key": key, "removed": true})
+
+
+## 整表挂载角色簿（引擎装配 / 读档入口），同步主角 id，
+## 广播 [code]{kind: "character_book"}[/code]。传 [code]null[/code] 忽略。
+func set_character_book(book: CharacterBook) -> void:
+	if book == null:
+		return
+	character_book = book
+	protagonist_id = book.protagonist_id
+	game_changed.trigger({"kind": "character_book"})
+
+
+## 存档快照：字段同名填回 [GameState]（GameState 零新增字段；主角 id 随角色簿走）。
+## [member flags] 存副本，快照与模型互不影响；[member character_book] 存引用。
+func to_snapshot() -> GameState:
+	var snapshot: GameState = GameState.new()
+	snapshot.day = day
+	snapshot.flags = flags.duplicate()
+	snapshot.character_book = character_book
+	return snapshot
+
+
+## 读档回灌：从快照恢复全部字段（flags 为模型自有副本），
+## 并广播 [code]{kind: "snapshot"}[/code] 让订阅方整屏刷新。传 [code]null[/code] 忽略。
+func apply_snapshot(snapshot: GameState) -> void:
+	if snapshot == null:
+		return
+	day = snapshot.day
+	flags = snapshot.flags.duplicate()
+	character_book = snapshot.character_book
+	protagonist_id = snapshot.character_book.protagonist_id
+	game_changed.trigger({"kind": "snapshot"})

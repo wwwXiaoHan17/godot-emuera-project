@@ -84,6 +84,11 @@ var _active_tab_blocks: Array = []
 func _ready() -> void:
 	_palette = load(PALETTE_PATH) as EraPalette
 	_state = GAME_STATE_SCRIPT.new() as GameState
+	# QFramework 架构骨架：EraArch 常驻子节点，全局访问 EraArch.instance。
+	# S1 只挂骨架，不动 state / context.state（S2/S5 再接线）。
+	var arch: EraArch = EraArch.new()
+	EraArch.instance = arch
+	add_child(arch)
 	set_process_unhandled_key_input(true)
 	set_process_input(true)  # 鼠标点击也要能唤醒 wait_key
 
