@@ -45,19 +45,6 @@ signal flow_finished
 signal _choice_made(id: int)
 signal _key_pressed
 
-## 游戏状态快照（[GameState]，只读）：由 [GameModel] 现取现拍。
-## [br][br]
-## S2 起状态真源是 QFramework 模型层 [code]EraArch.instance.get_model("Game")[/code]；
-## 本属性只是**兼容/存档快照**：每次读取都现拍一份，改它的字段不会写回模型。
-## 写状态一律走 [GameModel] 的 setter（[code]game.set_day / set_flag / ...[/code]）。
-## [br][br]
-## 事件里拿数据用入参 context（[code]context.model("Game")[/code] / [code]context.character(...)[/code]），
-## 做事用 Era.*。本属性随 S5 移除。
-var state: GameState:
-	get:
-		var game := _game_model()
-		return game.to_snapshot() if game != null else null
-
 ## 当前交互对象（对标 Emuera 的 TARGET）：当前命令/口上针对的角色。
 ## [br][br]
 ## 用 [method set_target] 设置；执行口上（[method kojo]）期间引擎保证
@@ -81,7 +68,7 @@ var _active_tab_blocks: Array = []
 func _ready() -> void:
 	_palette = load(PALETTE_PATH) as EraPalette
 	# QFramework 架构骨架：EraArch 常驻子节点，全局访问 EraArch.instance。
-	# 状态真源是 EraArch 里的 GameModel；Era.state 只是快照（S5 移除）。
+	# 状态真源是 EraArch 里的 GameModel（事件里经 context.model("Game") 读）。
 	var arch: EraArch = EraArch.new()
 	EraArch.instance = arch
 	add_child(arch)

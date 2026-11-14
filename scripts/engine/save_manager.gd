@@ -34,10 +34,10 @@ static func slot_path(slot: int) -> String:
 
 
 ## 写存档（旧签名）；返回 [code]{ok: bool, path: String, error: String}[/code]。
-## 传快照（模型侧 [code]game.to_snapshot()[/code]，或 [code]Era.state[/code]——S2 起
-## 它就是模型的快照）：
+## 传快照（模型侧 [code]game.to_snapshot()[/code]；状态真源是 GameModel，
+## 事件里经 [code]context.model("Game")[/code] 取）：
 ## [codeblock]
-## SaveManager.save_to(1, Era.state)
+## SaveManager.save_to(1, game.to_snapshot())
 ## [/codeblock]
 static func save_to(slot: int, state: GameState) -> Dictionary:
 	var util := _utility()

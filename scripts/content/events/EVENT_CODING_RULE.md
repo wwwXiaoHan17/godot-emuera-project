@@ -69,6 +69,23 @@ await Era.wait_key()                                    # 等任意键或鼠标�
 
 叙事流命令没有「当前容器」的概念：它们只往屏幕顶层的行流里追加。想要把文字/按钮放进页签、面板、格子、横排里，换链式叶子（`Era.text/btn/toggle/cell`）。
 
+## 状态与数据：GameModel（状态真源）
+
+状态真源是 QFramework 架构层的 `GameModel`（由 `EraArch` 注册，模型名 `"Game"`）；`Era.state` / `context.state` 已移除。
+
+```GDScript
+var game := context.model("Game") as GameModel   # 事件里读模型
+game.day                       # 读字段：day / flags / character_book / protagonist_id
+context.character(&"daughter") # 角色快捷读法（内部走 model 的 character_book）
+
+game.set_day(3)                # 写一律走模型方法（会广播 game_changed）
+game.add_day()
+game.set_flag(&"mood", 3)
+game.set_character_book(book)  # 引擎装配/读档整表挂载（Era.set_character_book 转调它）
+```
+
+存档传快照：`SaveManager.save_to(1, game.to_snapshot())`——`GameState` 只是存档快照载体，不再当运行时状态用。
+
 ## 链式结构（名词工厂 + 提交）
 
 ### 叶子（spec）
@@ -274,3 +291,4 @@ func run(_context: EventContext) -> GDScript:
 5. **层级放错**：`Era.tabs` 只能顶层、`Era.panel` 只能进 `Era.panels()`、`Era.tab` 只能进 `Era.tabs()`，放错会被警告跳过。
 6. **想把叙事按钮塞进容器**：`Era.print_button` 只落顶层；容器里用 `Era.btn`。
 7. **`child()` 后面用 `:=` 接变量**：`child()` 没有静态返回类型，`var b := Era.grid(3).child(...)` 会解析报错；改用普通赋值 `var b = ...`。
+8. **找 `Era.state` / `context.state`**：已移除；读状态用 `context.model("Game")`（或引擎侧 `EraArch.instance.get_model("Game")`），写走 `GameModel` 的方法。

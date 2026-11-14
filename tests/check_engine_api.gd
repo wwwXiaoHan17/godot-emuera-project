@@ -1,7 +1,7 @@
 extends Node
 ## CheckEngineApi, 校验引擎 API 与上游能力对齐
 ##
-## 覆盖：GameModel 状态真源 + Era.state 快照 + set_character_book、Era.target 与口上 speaker 语义、
+## 覆盖：GameModel 状态真源 + to_snapshot 快照 + set_character_book、Era.target 与口上 speaker 语义、
 ## EventContext（target/characters_with/each/get_value/name_between）、
 ## KojoContext 称呼方向、GameState day/flags、CharacterBook 信号与存档字典、
 ## SaveManager JSON 存档（往返/版本门禁/宽容读取）、CharaCsvLoader 三样例、
@@ -46,13 +46,14 @@ func _ready() -> void:
 		failures.append("EraArch 没有注册 GameModel")
 	elif game.day != 1:
 		failures.append("GameModel.day 初始应为 1，实际 %d" % game.day)
-	if Era.state == null or not (Era.state is GameState):
-		failures.append("Era.state 应返回 GameState 快照")
+	var snapshot := game.to_snapshot()
+	if snapshot == null or not (snapshot is GameState):
+		failures.append("GameModel.to_snapshot() 应返回 GameState 快照")
 	game.set_day(5)
 	if game.day != 5:
 		failures.append("GameModel.set_day 后 day 应为 5，实际 %d" % game.day)
-	if Era.state.day != 5:
-		failures.append("Era.state 快照应反映 GameModel 的新 day")
+	if game.to_snapshot().day != 5:
+		failures.append("GameModel.to_snapshot() 应反映新 day")
 	game.set_day(1)
 
 	# ---------- 2) 组装角色表 + 角色样例 ----------
