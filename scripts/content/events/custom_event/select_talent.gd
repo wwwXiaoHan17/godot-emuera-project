@@ -1,5 +1,5 @@
 extends EraEvent
-## TalentSelect, 天赋选择
+## SelectTalent, 天赋选择
 ##
 ## 从 [code]TalentData[/code] Resource 生成多列选择格子：
 ## - 选择项点击只切自己：选中青色、未选白色、互斥项灰色；
@@ -11,9 +11,9 @@ extends EraEvent
 
 ## 天赋清单单源：格子直接从 TalentListComponent.TALENT_RESOURCES 生成，
 ## 本事件不再自带一份 preload 列表（清单增删只改组件）。
-const NewGame := preload("res://scripts/content/events/new_game.gd")
-const DayStart := preload("res://scripts/content/events/day_start.gd")
-const TypeANewGame := preload("res://scripts/content/events/type_system_demo_event.gd")
+const NewGame := preload("res://scripts/content/events/event/new_game.gd")
+const DayStart := preload("res://scripts/content/events/custom_event/day_start.gd")
+const Demo := preload("res://scripts/content/events/custom_event/demo.gd")
 
 var _grid: Variant = null
 
@@ -27,17 +27,21 @@ func run(context: EventContext) -> GDScript:
 	Era.print_rule()
 
 	# 格子里的编号 = 列表序号 + 1（1~N），跟旧 first_game.tscn 的 [ 1] [ 2] ... 对齐。
-	Era.begin_grid(3)
+	#region 天赋选择格子
+	var cells: Array = []
 	for i in TalentListComponent.TALENT_RESOURCES.size():
 		var talent: TalentData = TalentListComponent.TALENT_RESOURCES[i]
-		Era.print_toggle(str(talent.display_name), i + 1, false, false)
+		cells.append(Era.toggle(str(talent.display_name), i + 1, false, false))
 	# 占位格：让“确认/返回”另起一行，不和天赋挤在同一行
-	Era.print_cell("")
-	Era.print_button("确认", 9998)
-	Era.print_button("返回", 9999)
-	Era.print_cell("选中：青色　　互斥：灰色", Era.Style.DIM)
-	_grid = Era.end_grid()
-	_grid.toggled.connect(_on_toggled)
+	cells.append(Era.cell(""))
+	cells.append(Era.btn("确认", 9998))
+	cells.append(Era.btn("返回", 9999))
+	cells.append(Era.cell("选中：青色　　互斥：灰色", Era.Style.DIM))
+	var products: Array = await Era.screen(Era.grid(3).child(cells))
+	_grid = products[0] if not products.is_empty() else null
+	#endregion 天赋选择格子
+	if _grid != null:
+		_grid.toggled.connect(_on_toggled)
 
 	match await Era.input():
 		9998:
@@ -61,16 +65,14 @@ func run(context: EventContext) -> GDScript:
 			)
 			Era.print("按任意键或点击进入第 1 天。", Era.Style.DIM)
 			await Era.wait_key()
-			#return DayStart
-			return TypeANewGame
+			# 先走一段开场剧情（demo），剧情结束再回第 1 天。
+			return Demo
 		9999:
 			return NewGame
-		# 这个_的作用时：当前match语法没有_时，可能会出现一个分支都不匹配的情况。这个时候走到结尾没有return解析器会报 “Not all code paths return a value.”。
-		# 所以这个 _: return 的作用就是兜底，防止编译器报错，无实际作用
+		# 这个 _ 的作用是：match 没有任何分支匹配时，函数结尾没有 return 会报
+		# “Not all code paths return a value.”，所以补一条空分支兜底。
 		_:
 			return
-
-	
 
 
 ## 选择项点击：互斥的天赋要“选中一个、另一个灰掉”。

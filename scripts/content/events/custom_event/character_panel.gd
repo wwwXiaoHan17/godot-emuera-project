@@ -5,7 +5,7 @@ extends EraEvent
 ## 按钮直接调用组件方法，打印“现在”后按键重画，能直观看到组件数据变化。
 ## 面板内部用 while 保留局部变量循环；离开面板时才返回 DayStart。
 
-const DayStartPath := "res://scripts/content/events/day_start.gd"
+const DayStartPath := "res://scripts/content/events/custom_event/day_start.gd"
 
 
 func run(context: EventContext) -> GDScript:
@@ -29,20 +29,22 @@ func run(context: EventContext) -> GDScript:
 		Era.print("角色状态：%s" % daughter.display_name, Era.Style.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
 		Era.print_rule()
 
-		Era.begin_grid(2)
-		Era.print_cell("属性", Era.Style.DIM)
-		Era.print_cell("数值", Era.Style.DIM, HORIZONTAL_ALIGNMENT_CENTER)
-		Era.print_cell("生命")
-		Era.print_cell(str(life.value) if life != null else "—", Era.Style.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
-		Era.print_cell("体力")
-		Era.print_cell(str(stamina.value) if stamina != null else "—", Era.Style.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
-		Era.print_cell("精力")
-		Era.print_cell(str(energy.value) if energy != null else "—", Era.Style.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
-		Era.print_cell("对玩家好感")
-		Era.print_cell(str(relations.relation_to(&"player") if relations != null else 0), Era.Style.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
-		Era.print_cell("天赋")
-		Era.print_cell(talents.text() if talents != null else "无", Era.Style.NORMAL, HORIZONTAL_ALIGNMENT_CENTER)
-		Era.end_grid()
+		#region 角色状态表格
+		await Era.screen(Era.grid(2).child([
+			Era.cell("属性", Era.Style.DIM),
+			Era.cell("数值", Era.Style.DIM, HORIZONTAL_ALIGNMENT_CENTER),
+			Era.cell("生命"),
+			Era.cell(str(life.value) if life != null else "—", Era.Style.ACCENT, HORIZONTAL_ALIGNMENT_CENTER),
+			Era.cell("体力"),
+			Era.cell(str(stamina.value) if stamina != null else "—", Era.Style.ACCENT, HORIZONTAL_ALIGNMENT_CENTER),
+			Era.cell("精力"),
+			Era.cell(str(energy.value) if energy != null else "—", Era.Style.ACCENT, HORIZONTAL_ALIGNMENT_CENTER),
+			Era.cell("对玩家好感"),
+			Era.cell(str(relations.relation_to(&"player") if relations != null else 0), Era.Style.ACCENT, HORIZONTAL_ALIGNMENT_CENTER),
+			Era.cell("天赋"),
+			Era.cell(talents.text() if talents != null else "无", Era.Style.NORMAL, HORIZONTAL_ALIGNMENT_CENTER),
+		]))
+		#endregion 角色状态表格
 
 		Era.print_rule()
 		Era.print("要改哪个？")

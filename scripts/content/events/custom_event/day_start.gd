@@ -8,10 +8,10 @@ extends EraEvent
 ## 动作改组件 → 打印“现在” → 按键后重画本屏（面板显示更新后的数值）。
 ## “看地图”切到 WorldMap 事件（大地图上的数字是地点按钮）。
 
-const Title := preload("res://scripts/content/events/type_system_title.gd")
-const CharacterPanel := preload("res://scripts/content/events/character_panel.gd")
-const ShowComponent = preload("res://scripts/content/events/show_component.gd")
-const WorldMap := preload("res://scripts/content/events/world_map.gd")
+const Title := preload("res://scripts/content/events/event/title.gd")
+const CharacterPanel := preload("res://scripts/content/events/custom_event/character_panel.gd")
+const ShowComponent = preload("res://scripts/content/events/custom_event/show_component.gd")
+const WorldMap := preload("res://scripts/content/events/custom_event/world_map.gd")
 
 ## 面板布局（像素）；整块占 8 行 = 8 × 26 - 4 = 204px。
 const PANEL_HEIGHT := 182
@@ -49,25 +49,31 @@ func run(context: EventContext) -> GDScript:
 
 	Era.clear()
 	Era.print_rule()
-	Era.begin_panels()
-	Era.begin_panel(STATUS_X, 0, STATUS_W, PANEL_HEIGHT, PANEL_ROWS)
-	# TODO: 目前只读 Era.state.day 显示天数；天数推进机制（过天 +1）由后续引擎能力落地。
-	Era.print("第 %d 天" % Era.state.day, Era.Style.ACCENT)
-	Era.print("名字：%s　年龄：%s" % [display_name, age_text])
-	Era.print("体力：%d　精力：%d" % [stamina.value, energy.value])
-	Era.print("对玩家好感：%d" % relation_text)
-	Era.print("天赋：%s" % talent_text)
-	Era.end_panel()
-	Era.begin_panel(MENU_X, 0, MENU_W, PANEL_HEIGHT, PANEL_ROWS)
-	Era.print("要做什么？", Era.Style.DIM)
-	Era.print_button("出去走走", 0)
-	Era.print_button("在家休息", 1)
-	Era.print_button("查看角色面板", 2)
-	Era.print_button("返回标题", 3)
-	Era.print_button("查看女儿携带的组件", 4)
-	Era.print_button("看地图", 5)
-	Era.end_panel()
-	Era.end_panels()
+	#region 面板块：左状态 / 右菜单
+	await Era.screen(Era.panels().child([
+		#region 左：状态面板
+		Era.panel(STATUS_X, 0, STATUS_W, PANEL_HEIGHT, PANEL_ROWS).child([
+			# TODO: 目前只读 Era.state.day 显示天数；天数推进机制（过天 +1）由后续引擎能力落地。
+			Era.text("第 %d 天" % Era.state.day, Era.Style.ACCENT),
+			Era.text("名字：%s　年龄：%s" % [display_name, age_text]),
+			Era.text("体力：%d　精力：%d" % [stamina.value, energy.value]),
+			Era.text("对玩家好感：%d" % relation_text),
+			Era.text("天赋：%s" % talent_text),
+		]),
+		#endregion 左：状态面板
+		#region 右：菜单面板
+		Era.panel(MENU_X, 0, MENU_W, PANEL_HEIGHT, PANEL_ROWS).child([
+			Era.text("要做什么？", Era.Style.DIM),
+			Era.btn("出去走走", 0),
+			Era.btn("在家休息", 1),
+			Era.btn("查看角色面板", 2),
+			Era.btn("返回标题", 3),
+			Era.btn("查看女儿携带的组件", 4),
+			Era.btn("看地图", 5),
+		]),
+		#endregion 右：菜单面板
+	]))
+	#endregion 面板块：左状态 / 右菜单
 	Era.print_rule()
 
 	match await Era.input():

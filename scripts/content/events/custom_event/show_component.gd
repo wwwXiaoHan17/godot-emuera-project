@@ -6,7 +6,7 @@ extends EraEvent
 ## 枚举值会尽量显示成英文名（如 DISGUST / NORMAL / BUDDING / AROUSED）。
 
 
-const DayStart = preload("res://scripts/content/events/day_start.gd")
+const DayStart = preload("res://scripts/content/events/custom_event/day_start.gd")
 
 func run(context: EventContext) -> GDScript:
 	# 角色表由 new_game 统一装配；这里只取人。
@@ -23,10 +23,11 @@ func run(context: EventContext) -> GDScript:
 	Era.print("共 %d 个组件" % daughter.components.size(), Era.Style.DIM)
 	Era.print_rule()
 
-	Era.begin_grid(3)
-	Era.print_cell("组件", Era.Style.DIM)
-	Era.print_cell("字段", Era.Style.DIM)
-	Era.print_cell("值", Era.Style.DIM)
+	#region 组件字段表格
+	var cells: Array = []
+	cells.append(Era.cell("组件", Era.Style.DIM))
+	cells.append(Era.cell("字段", Era.Style.DIM))
+	cells.append(Era.cell("值", Era.Style.DIM))
 
 	var printed_rows := 0
 	for component in daughter.components:
@@ -40,19 +41,20 @@ func run(context: EventContext) -> GDScript:
 		field_names.sort()
 
 		if field_names.is_empty():
-			Era.print_cell(component_name, Era.Style.ACCENT)
-			Era.print_cell("（无字段）", Era.Style.DIM)
-			Era.print_cell("—", Era.Style.DIM)
+			cells.append(Era.cell(component_name, Era.Style.ACCENT))
+			cells.append(Era.cell("（无字段）", Era.Style.DIM))
+			cells.append(Era.cell("—", Era.Style.DIM))
 			printed_rows += 1
 			continue
 
 		for i in field_names.size():
 			var field_name := str(field_names[i])
-			Era.print_cell(component_name if i == 0 else "", Era.Style.ACCENT)
-			Era.print_cell(field_name)
-			Era.print_cell(_format_field(component, field_name, fields[field_name]), Era.Style.ACCENT)
+			cells.append(Era.cell(component_name if i == 0 else "", Era.Style.ACCENT))
+			cells.append(Era.cell(field_name))
+			cells.append(Era.cell(_format_field(component, field_name, fields[field_name]), Era.Style.ACCENT))
 			printed_rows += 1
-	Era.end_grid()
+	await Era.screen(Era.grid(3).child(cells))
+	#endregion 组件字段表格
 
 	if printed_rows == 0:
 		Era.print("（女儿还没有任何组件）", Era.Style.DIM)
