@@ -10,7 +10,7 @@ const TalentSelect := preload("res://scripts/content/events/custom_event/select_
 func run(context: EventContext) -> GDScript:
 	# 先装配角色：页面输入需要女儿已有的名字/年龄。
 	var game := context.model("Game") as GameModel
-	Era.set_character_book(CharacterSetup.ensure(game.character_book))
+	Era.set_character_book((EraArch.instance.get_utility("Character") as CharacterUtility).ensure(game.character_book))
 	Era.clear()
 	Era.print("先创建你的角色。")
 	Era.print_gap()

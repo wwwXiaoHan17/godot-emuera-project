@@ -8,7 +8,8 @@ extends Architecture
 ## 读态统一走 [code]EraArch.instance.get_model("Game")[/code]；
 ## 事件侧从 S2 起由 [code]context.model("Game")[/code] 转发到这里。
 ## [br][br]
-## 注册 [GameModel]、空 System 壳 [DemoSystem] 与 [SaveUtility]（S3 起存档读写）；
+## 注册 [GameModel]、空 System 壳 [DemoSystem]、口上调度 [KojoSystem]、
+## [SaveUtility]（存档读写）与 [CharacterUtility]（角色装配）；
 ## Save / Load 命令不常驻，按需 [code]SaveGameCommand.new(slot)[/code] 后
 ## [code]send_command[/code] 执行。
 
@@ -19,4 +20,6 @@ static var instance: EraArch
 func init() -> void:
 	register_model(GameModel.new())
 	register_system(DemoSystem.new())
+	register_system(KojoSystem.new())
 	register_utility(SaveUtility.new())
+	register_utility(CharacterUtility.new())

@@ -136,8 +136,8 @@ func _ready() -> void:
 
 	# 6) Phase B：装配收敛到 new_game 一处；其余事件不再直写角色表
 	var new_game_source := FileAccess.get_file_as_string(NEW_GAME_PATH)
-	if not new_game_source.contains("Era.set_character_book(CharacterSetup.ensure(game.character_book))"):
-		_failures.append("new_game 应改为 Era.set_character_book(CharacterSetup.ensure(game.character_book)) 装配")
+	if not new_game_source.contains('(EraArch.instance.get_utility("Character") as CharacterUtility).ensure(game.character_book)'):
+		_failures.append("new_game 应经 CharacterUtility 装配（EraArch.instance.get_utility(\"Character\")）")
 	if not new_game_source.contains('context.model("Game") as GameModel'):
 		_failures.append("new_game 应经 context.model(\"Game\") 取游戏状态")
 	if new_game_source.contains("age_component.value = age"):

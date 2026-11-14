@@ -754,33 +754,11 @@ func set_target(character: Character) -> void:
 ## [code]context.speaker.get_component(KojoComponent)[/code] 取得。
 ## [br][br]
 ## 引擎每次新建 [KojoContext] 并等事件函数执行完。
+## [br][br]
+## 调度体在 [KojoSystem]（QFramework System 层，注册名 "Kojo"）；这里只做薄门面
+## 转调，行为与警告文案不变。协程：调用点必须 [code]await[/code]。
 func kojo(speaker: Character, event_name: StringName, extras: Dictionary = {}) -> Variant:
-	if speaker == null:
-		push_warning("Era.kojo：角色为空")
-		return null
-	var kojo_component := speaker.get_component(KojoComponent) as KojoComponent
-	if kojo_component == null or kojo_component.book == null:
-		push_warning("Era.kojo：角色「%s」没有口上组件或口上书" % speaker.id)
-		return null
-	var callable := kojo_component.book.get_event(event_name)
-	if not callable.is_valid():
-		push_warning("Era.kojo：角色「%s」的口上里没有事件「%s」" % [speaker.id, event_name])
-		return null
-	if not kojo_component.is_event_enabled(event_name):
-		push_warning("Era.kojo：角色「%s」的口上事件「%s」已被关掉" % [speaker.id, event_name])
-		return null
-
-	kojo_component.bump_counter(event_name)
-	var context := KojoContext.new()
-	context.speaker = speaker
-	context.player = _protagonist()
-	context.extras = extras.duplicate(true)
-	# 口上执行期间保证 Era.target == speaker；结束后恢复调用前的 target。
-	var previous_target := target
-	target = speaker
-	var result: Variant = await callable.call(context)
-	target = previous_target
-	return result
+	return await (EraArch.instance.get_system("Kojo") as KojoSystem).play(speaker, event_name, extras)
 
 
 ## 当前屏幕行数（校验场景用）。
