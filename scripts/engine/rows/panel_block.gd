@@ -10,7 +10,7 @@ extends Control
 ## [br][br]
 ## 项的类型：[code]text[/code] 文字、[code]cell[/code] 纯文字格、[code]button[/code] 动作按钮、
 ## [code]toggle[/code] 可切换按钮、[code]rule[/code] 分割线、[code]map[/code] 字符画、
-## [code]hbox[/code] 横排段、[code]grid[/code] 预建好的 GridRow（[method Era.end_grid] 嵌在面板里）、
+## [code]hbox[/code] 横排段、[code]grid[/code] 预建好的 GridRow（[code]Era.grid[/code] 嵌在面板里）、
 ## [code]panels[/code] 预建好的 PanelBlock。
 
 ## 面板里的按钮被点了，[param id] 是按钮编号。
@@ -245,7 +245,8 @@ func _add_button(box: Container, item: Dictionary) -> void:
 	row.setup(
 		str(item.get("text", "")),
 		int(item.get("id", -1)),
-		int(item.get("align", HORIZONTAL_ALIGNMENT_LEFT))
+		int(item.get("align", HORIZONTAL_ALIGNMENT_LEFT)),
+		bool(item.get("hide_number", false))
 	)
 	row.picked.connect(_on_picked)
 	_register(int(item.get("id", -1)), row)
@@ -294,7 +295,7 @@ func _add_map(box: Container, item: Dictionary) -> void:
 		_register(int(id), map)
 
 
-## 嵌在面板里的格子：GridRow 已经在 [method Era.end_grid] 里建好，这里只挂上去。
+## 嵌在面板里的格子：GridRow 已经在 [code]Era.grid[/code] 的提交路径里建好，这里只挂上去。
 func _add_grid(box: Container, item: Dictionary) -> void:
 	var grid: Variant = item.get("grid", null)
 	if grid == null or not (grid is Control):
@@ -305,7 +306,7 @@ func _add_grid(box: Container, item: Dictionary) -> void:
 		_register(int(id), grid)
 
 
-## 嵌在面板里的面板块：PanelBlock 已经在 [method Era.end_panels] 里建好，这里只挂上去。
+## 嵌在面板里的面板块：PanelBlock 已经在 [code]Era.panels[/code] 的提交路径里建好，这里只挂上去。
 func _add_panels(box: Container, item: Dictionary) -> void:
 	var block: Variant = item.get("block", null)
 	if block == null or not (block is Control):

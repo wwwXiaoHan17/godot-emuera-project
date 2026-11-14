@@ -11,7 +11,7 @@ extends TabContainer
 ## 所以每个页签是一个不开自动撑大的 [Control]（负责裁剪 + 把 VBox 铺满内容区），
 ## VBox 放在它里面。这样 [member Control.custom_minimum_size] 才是真正的高度。
 ## [br][br]
-## 项的类型（由 [method Era.end_tabs] 收集好后交给 [method build]）：
+## 项的类型（由 [code]Era.tabs[/code] 的提交路径收集好后交给 [method build]）：
 ## [code]text[/code] 文字、[code]cell[/code] 纯文字格、[code]button[/code] 动作按钮、
 ## [code]toggle[/code] 可切换按钮、[code]rule[/code] 分割线、[code]map[/code] 字符画、
 ## [code]hbox[/code] 横排段、[code]grid[/code] 预建好的 GridRow、[code]panels[/code] 预建好的 PanelBlock。
@@ -232,7 +232,12 @@ func _add_button(box: Container, item: Dictionary, tab_index: int) -> void:
 		return
 	var button: Variant = BUTTON_ROW_SCENE.instantiate()
 	box.add_child(button)
-	button.setup(text, id, int(item.get("align", HORIZONTAL_ALIGNMENT_LEFT)))
+	button.setup(
+		text,
+		id,
+		int(item.get("align", HORIZONTAL_ALIGNMENT_LEFT)),
+		bool(item.get("hide_number", false))
+	)
 	button.picked.connect(_on_picked)
 	_states[id] = {"kind": "action", "text": text, "selected": false, "disabled": false}
 	_buttons[id] = button
@@ -318,7 +323,7 @@ func _add_inline_text(box: Container, item: Dictionary) -> void:
 	box.add_child(label)
 
 
-## 嵌在页签里的格子：GridRow 已经在 [method Era.end_grid] 里建好，这里只挂上去。
+## 嵌在页签里的格子：GridRow 已经在 [code]Era.grid[/code] 的提交路径里建好，这里只挂上去。
 func _add_grid(box: Container, item: Dictionary, tab_index: int) -> void:
 	var grid: Variant = item.get("grid", null)
 	if grid == null or not (grid is Control):
@@ -329,7 +334,7 @@ func _add_grid(box: Container, item: Dictionary, tab_index: int) -> void:
 		_register_node(int(id), grid, tab_index)
 
 
-## 嵌在页签里的面板块：节点由 [method Era.end_panels] 建好，进树以后再 build()
+## 嵌在页签里的面板块：节点由 [code]Era.panels[/code] 的提交路径建好，进树以后再 build()
 ## （[TextRow] 之类的行部件用 @onready 拿子节点，必须先挂进场景树）。
 func _add_panels(box: Container, item: Dictionary, tab_index: int) -> void:
 	var block: Variant = item.get("block", null)

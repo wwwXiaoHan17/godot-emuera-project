@@ -8,7 +8,7 @@ extends GridContainer
 ## 动作项（action）：点击后交给引擎，让 [code]await Era.input()[/code] 返回编号。
 ## [br][br]
 ## 整块只构建一次；之后切换/禁用只改颜色和状态，不重建节点。
-## 内容通过 [method Era.end_grid] 拿到本节点当句柄使用。
+## 内容通过链式 [code]Era.show(Era.grid(...))[/code] 拿到本节点当句柄使用。
 
 ## 动作项被点击，按钮的编号交给引擎处理。
 signal picked(id: int)
@@ -30,9 +30,10 @@ func _ready() -> void:
 
 ## 一次性建好整块按钮池。
 ## [br][br]
-## [param items] 每项：[code]{id: int, text: String, kind: "toggle"/"action", selected: bool, disabled: bool}[/code]
+## [param items] 每项：[code]{id: int, text: String, kind: "toggle"/"action", selected: bool, disabled: bool, hide_number: bool}[/code]
+## [code]hide_number[/code] 只对动作项生效：为 true 时按钮文字不带 [code][编号] [/code] 前缀。
 func setup(items: Array, columns: int, available_width: float) -> void:
-	# 嵌在面板 / 页签里时，[method Era.end_grid] 会在节点进树之前就调用 setup()，
+	# 嵌在面板 / 页签里时，[code]Era.grid[/code] 的提交路径会在节点进树之前就调用 setup()，
 	# 这时 _ready() 还没跑，颜色表要自己补上，否则刷新配色会拿到 null。
 	if _palette == null:
 		_palette = load("res://scripts/engine/era_palette.tres") as EraPalette
@@ -57,6 +58,7 @@ func setup(items: Array, columns: int, available_width: float) -> void:
 			"kind": kind,
 			"selected": bool(item.get("selected", false)),
 			"disabled": bool(item.get("disabled", false)),
+			"hide_number": bool(item.get("hide_number", false)),
 		}
 		var button := Button.new()
 		button.flat = true
@@ -161,7 +163,11 @@ func _on_pressed(id: int) -> void:
 func _refresh(id: int) -> void:
 	var button: Button = _buttons[id]
 	var state: Dictionary = _states[id]
-	button.text = "[%2d] %s" % [id, str(state["text"])]
+	# 只有动作项支持隐藏编号；选择项维持原来的 "[%2d] 文字" 格式。
+	if str(state["kind"]) == "action" and bool(state.get("hide_number", false)):
+		button.text = str(state["text"])
+	else:
+		button.text = "[%2d] %s" % [id, str(state["text"])]
 	button.disabled = bool(state["disabled"])
 	if bool(state["disabled"]):
 		button.add_theme_color_override("font_color", _palette.dim)

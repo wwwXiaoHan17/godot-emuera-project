@@ -19,11 +19,20 @@ func _ready() -> void:
 
 ## 设置按钮文字、编号和对齐方式。
 ## [param align] 直接用 Godot 的 [enum HorizontalAlignment]。
-func setup(text: String, id: int, align: HorizontalAlignment) -> void:
+## [param hide_number] 为 true 时只显示文字、不带 [code][编号] [/code] 前缀（编号照常参与 input）。
+func setup(
+	text: String,
+	id: int,
+	align: HorizontalAlignment,
+	hide_number: bool = false
+) -> void:
 	FontGuard.check(self, text)
 	_id = id
 	self.flat = true
-	self.text = "[%d] %s" % [id, text]
+	if hide_number:
+		self.text = text
+	else:
+		self.text = "[%d] %s" % [id, text]
 	self.alignment = align
 
 
