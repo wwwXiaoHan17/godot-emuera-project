@@ -10,7 +10,8 @@ const DAUGHTER_PROTO := preload("res://scripts/content/characters/prototypes/女
 const MAID_PROTO := preload("res://scripts/content/characters/prototypes/女仆.tres")
 
 
-## 确保角色表里有玩家/女儿/女仆；返回同一个角色表（新建时由调用方写回 Era.state）。
+## 确保角色表里有玩家/女儿/女仆；返回同一个角色表（新建时由调用方写回
+## [code]GameModel.set_character_book[/code]，即 new_game 里的 [code]Era.set_character_book[/code]）。
 ## 已存在的书不碰 protagonist_id：主角换绑由内容层决定，装配助手不把默认值打回去。
 static func ensure(book: CharacterBook) -> CharacterBook:
 	var target := book if book != null else CharacterBook.new()

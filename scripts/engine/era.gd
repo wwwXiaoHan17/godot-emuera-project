@@ -33,7 +33,6 @@ const GRID_ROW_SCENE := preload("res://scripts/engine/rows/grid_row.tscn")
 const ASCII_MAP_ROW_SCENE := preload("res://scripts/engine/rows/ascii_map_row.tscn")
 const PANEL_BLOCK_SCENE := preload("res://scripts/engine/rows/panel_block.tscn")
 const TAB_BLOCK_SCENE := preload("res://scripts/engine/rows/tab_block.tscn")
-const GAME_STATE_SCRIPT := preload("res://scripts/engine/game_state.gd")
 
 ## 壳所在的画布层。
 ## [br][br]
@@ -46,26 +45,24 @@ signal flow_finished
 signal _choice_made(id: int)
 signal _key_pressed
 
-## 游戏状态（只读引用，内部为 [member _state]）：角色表 + 天数 + 全局标记。
-## 只收窄“整体替换”：字段照常读写，但不要 [code]Era.state = 新状态[/code]；
-## 换角色表走 [method set_character_book]。
+## 游戏状态快照（[GameState]，只读）：由 [GameModel] 现取现拍。
 ## [br][br]
-## 事件里拿角色用入参 context（拿数据用 context，做事用 Era.*）：
-## [codeblock]
-## context.character(&"daughter")
-## context.player
-## [/codeblock]
+## S2 起状态真源是 QFramework 模型层 [code]EraArch.instance.get_model("Game")[/code]；
+## 本属性只是**兼容/存档快照**：每次读取都现拍一份，改它的字段不会写回模型。
+## 写状态一律走 [GameModel] 的 setter（[code]game.set_day / set_flag / ...[/code]）。
+## [br][br]
+## 事件里拿数据用入参 context（[code]context.model("Game")[/code] / [code]context.character(...)[/code]），
+## 做事用 Era.*。本属性随 S5 移除。
 var state: GameState:
 	get:
-		return _state
+		var game := _game_model()
+		return game.to_snapshot() if game != null else null
 
 ## 当前交互对象（对标 Emuera 的 TARGET）：当前命令/口上针对的角色。
 ## [br][br]
 ## 用 [method set_target] 设置；执行口上（[method kojo]）期间引擎保证
 ## [code]target == speaker[/code]，结束后恢复原值。事件里经 [code]context.target[/code] 读取。
 var target: Character
-
-var _state: GameState
 
 var _palette: EraPalette
 var _screen
@@ -83,9 +80,8 @@ var _active_tab_blocks: Array = []
 
 func _ready() -> void:
 	_palette = load(PALETTE_PATH) as EraPalette
-	_state = GAME_STATE_SCRIPT.new() as GameState
 	# QFramework 架构骨架：EraArch 常驻子节点，全局访问 EraArch.instance。
-	# S1 只挂骨架，不动 state / context.state（S2/S5 再接线）。
+	# 状态真源是 EraArch 里的 GameModel；Era.state 只是快照（S5 移除）。
 	var arch: EraArch = EraArch.new()
 	EraArch.instance = arch
 	add_child(arch)
@@ -711,22 +707,34 @@ func show_screen(scene: PackedScene, data: Dictionary = {}) -> Variant:
 	return result
 
 
+## 状态真源：架构层注册的 [GameModel]（未挂载/未注册时返回 null）。
+func _game_model() -> GameModel:
+	var arch: EraArch = EraArch.instance
+	if arch == null:
+		return null
+	return arch.get_model("Game") as GameModel
+
+
 ## 按 id 取角色。引擎内部/测试用；内容脚本在事件里用
 ## [code]context.character(&"daughter")[/code]（拿数据用 context，做事用 Era.*）。
 func character(id: StringName) -> Character:
-	if state == null or state.character_book == null:
+	var game := _game_model()
+	if game == null or game.character_book == null:
 		return null
-	return state.character_book.find(id)
+	return game.character_book.find(id)
 
 
-## 引擎侧装配写入口：替换 [member state] 里的角色表（对标启动/读档时的整表挂载）。
+## 引擎侧装配写入口：替换 [GameModel] 里的角色表（对标启动/读档时的整表挂载）。
+## 转调 [code]GameModel.set_character_book[/code]（会同步 protagonist_id 并广播 game_changed）。
 ## [codeblock]
 ## Era.set_character_book(book)
 ## [/codeblock]
 func set_character_book(book: CharacterBook) -> void:
-	if _state == null:
-		_state = GAME_STATE_SCRIPT.new() as GameState
-	_state.character_book = book
+	var game := _game_model()
+	if game == null:
+		push_warning("Era.set_character_book：EraArch/GameModel 还没挂载")
+		return
+	game.set_character_book(book)
 
 
 ## 设置当前交互对象（对标 Emuera 的 TARGET）；传 [code]null[/code] 表示清除。
@@ -755,7 +763,7 @@ func set_target(character: Character) -> void:
 ##     return null
 ## [/codeblock]
 ## [param extras]: 调用者临时数据；放进 [member KojoContext.extras]，不会覆盖固定字段。
-## 固定字段是 [code]speaker / player / state[/code]；口上组件可从
+## 固定字段是 [code]speaker / player / model()[/code]；口上组件可从
 ## [code]context.speaker.get_component(KojoComponent)[/code] 取得。
 ## [br][br]
 ## 引擎每次新建 [KojoContext] 并等事件函数执行完。
@@ -779,7 +787,6 @@ func kojo(speaker: Character, event_name: StringName, extras: Dictionary = {}) -
 	var context := KojoContext.new()
 	context.speaker = speaker
 	context.player = _protagonist()
-	context.state = state
 	context.extras = extras.duplicate(true)
 	# 口上执行期间保证 Era.target == speaker；结束后恢复调用前的 target。
 	var previous_target := target
@@ -795,9 +802,10 @@ func row_count() -> int:
 
 
 func _protagonist() -> Character:
-	if state == null or state.character_book == null:
+	var game := _game_model()
+	if game == null or game.character_book == null:
 		return null
-	return state.character_book.find(state.character_book.protagonist_id)
+	return game.character_book.find(game.character_book.protagonist_id)
 
 
 # ---------- 内部 ----------
@@ -808,7 +816,6 @@ func _run_flow(first_script: GDScript) -> void:
 		var event: Variant = next_script.new()
 		# 每事件一包：主角中途换绑后，下一个事件拿到新值。
 		var context := EventContext.new()
-		context.state = state
 		context.player = _protagonist()
 		var result: Variant = await event.run(context)
 		next_script = result as GDScript

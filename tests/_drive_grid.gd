@@ -8,15 +8,16 @@ func run(context: EventContext) -> GDScript:
 	var talents := TalentListComponent.new()
 	tester.add_component(life)
 	tester.add_component(talents)
-	Era.state.character_book.add(tester)
+	(EraArch.instance.get_model("Game") as GameModel).character_book.add(tester)
 
 	Era.clear()
-	Era.begin_grid(3)
-	Era.print_toggle("可选A", 0, true)
-	Era.print_toggle("可选B", 1, false)
-	Era.print_toggle("禁用C", 2, false, true)
-	Era.print_button("确认", 9000)
-	var grid: Variant = Era.end_grid()
+	var grid: Variant = Era.show(
+		Era.grid(3)
+			.child(Era.toggle("可选A", 0, true))
+			.child(Era.toggle("可选B", 1, false))
+			.child(Era.toggle("禁用C", 2, false, true))
+			.child(Era.btn("确认", 9000))
+	)
 
 	var action: int = await Era.input()
 	life.value = action

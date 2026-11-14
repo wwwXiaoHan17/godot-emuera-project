@@ -115,8 +115,8 @@ func _ready() -> void:
 			failures.append("KojoContext.speaker 应为 probe 角色")
 		if probe_context.player != player:
 			failures.append("KojoContext.player 应为主角")
-		if probe_context.state != Era.state:
-			failures.append("KojoContext.state 应为 Era.state")
+		if probe_context.model("Game") == null or probe_context.model("Game") != EraArch.instance.get_model("Game"):
+			failures.append("KojoContext.model(\"Game\") 应转发到架构层注册的 GameModel")
 		if probe_result != player:
 			failures.append("probe 应返回 extras[partner]，实际 %s" % str(probe_result))
 		if probe_context.extras.get("speaker") != "恶意 speaker":

@@ -1,7 +1,7 @@
 extends Node
 ## CheckEventFlow, 校验两种事件语义
 ##
-## - 重启：return get_script() 会新建事件实例，局部变量重置，Era.state/角色数据保留；
+## - 重启：return get_script() 会新建事件实例，局部变量重置，GameModel/角色数据保留；
 ## - 局部循环：while 保留同一事件实例，局部变量继续累加。
 ## 用真实 Era.input() 驱动，不直接调用 run()。
 ## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。

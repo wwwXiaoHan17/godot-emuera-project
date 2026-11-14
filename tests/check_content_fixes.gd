@@ -6,9 +6,9 @@ extends Node
 ## 2. 父亲原型没有手存的 sexy_level（与全新组件的默认值一致），且 is_prototype = true；
 ## 3. CharacterSetup.ensure 不改已有书的 protagonist_id（新建书才设默认）；
 ## 4. 天赋清单单源：组件里是唯一清单（5 个、顺序固定），天赋选择事件的编号与它一致。
-## 5. Phase B：day_start 的天数标题读 Era.state.day（不硬编码“第 1 天”）。
+## 5. Phase B：day_start 的天数标题读 GameModel.day（不硬编码“第 1 天”）。
 ## 6. Phase B：装配收敛——new_game 经 Era.set_character_book 装配且年龄走 set_value，
-##    其余 4 个事件不再出现 Era.state.character_book 直写或 ensure 装配行。
+##    其余 4 个事件不再直写角色表或自带 ensure 装配行（统一走 GameModel）。
 ## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
 ##
 ## caress 口上里有等键的 print_wait：_ready 直接 await Era.kojo，由逐帧泵键的
@@ -20,13 +20,13 @@ extends Node
 
 const DAUGHTER_PROTO := preload("res://scripts/content/characters/prototypes/女儿.tres")
 const FATHER_PROTO := preload("res://scripts/content/characters/prototypes/父亲.tres")
-const TALENT_SELECT_SCRIPT: Script = preload("res://scripts/content/events/type_system_talent_select.gd")
-const DAY_START_SCRIPT := preload("res://scripts/content/events/day_start.gd")
-const NEW_GAME_PATH := "res://scripts/content/events/new_game.gd"
-const DAY_START_PATH := "res://scripts/content/events/day_start.gd"
-const PANEL_PATH := "res://scripts/content/events/character_panel.gd"
-const SHOW_PATH := "res://scripts/content/events/show_component.gd"
-const TALENT_PATH := "res://scripts/content/events/type_system_talent_select.gd"
+const TALENT_SELECT_SCRIPT: Script = preload("res://scripts/content/events/custom_event/select_talent.gd")
+const DAY_START_SCRIPT := preload("res://scripts/content/events/custom_event/day_start.gd")
+const NEW_GAME_PATH := "res://scripts/content/events/event/new_game.gd"
+const DAY_START_PATH := "res://scripts/content/events/custom_event/day_start.gd"
+const PANEL_PATH := "res://scripts/content/events/custom_event/character_panel.gd"
+const SHOW_PATH := "res://scripts/content/events/custom_event/show_component.gd"
+const TALENT_PATH := "res://scripts/content/events/custom_event/select_talent.gd"
 
 ## 泵键帧数上限：caress 有 3 个 print_wait，120 帧远远够；超了按“崩溃/卡住”算。
 const CARESS_MAX_FRAMES := 120
@@ -117,9 +117,10 @@ func _ready() -> void:
 			if bool(TALENT_SELECT_SCRIPT.call("has_script_constant", "TALENTS")):
 				_failures.append("talent_select.gd 不该再自带 TALENTS 清单（应引用 TalentListComponent.TALENT_RESOURCES）")
 
-	# 5) Phase B：day_start 的天数标题读 Era.state.day（事件只读，不推进天数）
+	# 5) Phase B：day_start 的天数标题读 GameModel.day（事件只读，不推进天数）
 	Era.set_character_book(CharacterSetup.ensure(null))
-	Era.state.day = 3
+	var game := EraArch.instance.get_model("Game") as GameModel
+	game.set_day(3)
 	Era.clear()
 	Era.start(DAY_START_SCRIPT)
 	var walked := 0
@@ -131,18 +132,24 @@ func _ready() -> void:
 	if day_block != null:
 		_collect_texts(day_block, day_texts)
 	if not day_texts.has("第 3 天"):
-		_failures.append("day_start 应按 Era.state.day 显示“第 3 天”，实际 %s" % str(day_texts))
+		_failures.append("day_start 应按 GameModel.day 显示“第 3 天”，实际 %s" % str(day_texts))
 
-	# 6) Phase B：装配收敛到 new_game 一处；其余事件不再碰 Era.state.character_book
+	# 6) Phase B：装配收敛到 new_game 一处；其余事件不再直写角色表
 	var new_game_source := FileAccess.get_file_as_string(NEW_GAME_PATH)
-	if not new_game_source.contains("Era.set_character_book(CharacterSetup.ensure("):
-		_failures.append("new_game 应改为 Era.set_character_book(CharacterSetup.ensure(...)) 装配")
+	if not new_game_source.contains("Era.set_character_book(CharacterSetup.ensure(game.character_book))"):
+		_failures.append("new_game 应改为 Era.set_character_book(CharacterSetup.ensure(game.character_book)) 装配")
+	if not new_game_source.contains('context.model("Game") as GameModel'):
+		_failures.append("new_game 应经 context.model(\"Game\") 取游戏状态")
 	if new_game_source.contains("age_component.value = age"):
 		_failures.append("new_game 的年龄写回应走 age_component.set_value(age)，不该裸赋值")
+	var banned_era_state := "Era" + ".state"
+	var banned_ctx_state := "context" + ".state"
 	for source_path in [DAY_START_PATH, PANEL_PATH, SHOW_PATH, TALENT_PATH]:
 		var event_source := FileAccess.get_file_as_string(source_path)
-		if event_source.contains("Era.state.character_book"):
-			_failures.append("%s 不该再出现 Era.state.character_book（装配归 new_game，取人用 context）" % source_path)
+		if event_source.contains(banned_era_state):
+			_failures.append("%s 不该再出现 Era 的 state 属性（状态走 context.model 的 GameModel）" % source_path)
+		if event_source.contains(banned_ctx_state):
+			_failures.append("%s 不该再出现 context 的 state 字段（改用 context.model 的 GameModel）" % source_path)
 		if event_source.contains("CharacterSetup.ensure"):
 			_failures.append("%s 不该再自带 ensure 装配行（信任 new_game 已装配）" % source_path)
 

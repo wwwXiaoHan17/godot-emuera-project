@@ -2,11 +2,11 @@ extends Node
 ## CheckDayStart, 校验完整流程：挂载页 → 天赋格子 → 第 1 天（EraFlet 面板版）→ 看地图 → 角色面板
 ##
 ## 流程：标题 → 开始游戏 → 角色创建页（名字/年龄）→ 天赋选择（多列格子）→
-## type_a 开场剧情 → 第 1 天（状态/菜单用面板块；数据来自女儿组件）→
+## demo 开场剧情 → 第 1 天（状态/菜单用面板块；数据来自女儿组件）→
 ## 看地图（eraTW 地图，点地点 06）→ 回到第 1 天 → 角色面板 → 数值变化 → 重画。
 ## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
 
-const TITLE := preload("res://scripts/content/events/type_system_title.gd")
+const TITLE := preload("res://scripts/content/events/event/title.gd")
 const DAY_START_ROWS := 3      # 分割线 / 面板块 / 分割线
 const ACTION_ROWS := 5         # 第 1 天 + 动作结果 2 行
 
@@ -15,9 +15,9 @@ func _ready() -> void:
 	var failures: Array[String] = []
 
 	Era.start(TITLE)
-	await _wait_rows(19, 120)
-	if Era.row_count() != 19:
-		failures.append("标题屏应有 19 行，实际 %d" % Era.row_count())
+	await _wait_rows(20, 120)
+	if Era.row_count() != 20:
+		failures.append("标题屏应有 20 行（含 DEBUG 按钮），实际 %d" % Era.row_count())
 
 	# 开始游戏：new_game 清屏、打印 2 行、然后挂载角色创建页并等待
 	Era._choose(1)
@@ -40,7 +40,8 @@ func _ready() -> void:
 		failures.append("页面拿掉后槽里应该是空的")
 
 	# 角色装配：页面返回后应该已经有女儿，名字/年龄同步过去
-	var daughter := Era.state.character_book.find(&"daughter") if Era.state.character_book != null else null
+	var game := EraArch.instance.get_model("Game") as GameModel
+	var daughter := game.character_book.find(&"daughter") if game.character_book != null else null
 	var age_component := daughter.get_component(AgeComponent) as AgeComponent if daughter != null else null
 	if daughter == null:
 		failures.append("页面返回后应装配女儿角色")
@@ -78,7 +79,7 @@ func _ready() -> void:
 	if Era.row_count() != 7:
 		failures.append("确认后应再打印 2 行，实际 %d" % Era.row_count())
 
-	# 穿过 type_a_new_game 剧情 → 第 1 天（面板版：3 行）
+	# 穿过 demo 剧情 → 第 1 天（面板版：3 行）
 	await _walk_until_day_start()
 	if not _is_day_start_visible():
 		failures.append("没有进入第 1 天")
@@ -236,14 +237,14 @@ func _wait_rows(target: int, max_frames: int) -> void:
 		guard += 1
 
 
-## 穿过 type_a_new_game 剧情（print_wait 的等键 + 双按钮 input），直到第 1 天的 3 行出现。
+## 穿过 demo 剧情（print_wait 的等键 + 双按钮 input），直到第 1 天的 3 行出现。
 ## 不能只看 row_count()：剧情中也可能正好是 3 行，所以用“有没有带按钮 0/5 的面板块”判断到站。
 func _walk_until_day_start() -> void:
 	var guard := 0
 	while guard < 240:
 		if _is_day_start_visible():
 			return
-		Era._choose(0)      # 过 type_a_new_game 的双按钮 input（非 input 期会被引擎忽略，无害）
+		Era._choose(0)      # 过 demo 的双按钮 input（非 input 期会被引擎忽略，无害）
 		Era._resolve_key()  # 过 print_wait 的等键
 		await get_tree().process_frame
 		guard += 1

@@ -23,6 +23,7 @@ const MENU_W := 400
 
 
 func run(context: EventContext) -> GDScript:
+	var game := context.model("Game") as GameModel
 	# 角色表由 new_game 统一装配（Era.set_character_book）；这里只取人。
 	var daughter := context.character(&"daughter")
 	if daughter == null:
@@ -53,8 +54,8 @@ func run(context: EventContext) -> GDScript:
 	await Era.screen(Era.panels().child([
 		#region 左：状态面板
 		Era.panel(STATUS_X, 0, STATUS_W, PANEL_HEIGHT, PANEL_ROWS).child([
-			# TODO: 目前只读 Era.state.day 显示天数；天数推进机制（过天 +1）由后续引擎能力落地。
-			Era.text("第 %d 天" % Era.state.day, Era.Style.ACCENT),
+			# TODO: 目前只读 GameModel.day 显示天数；天数推进机制（过天 +1）由后续引擎能力落地。
+			Era.text("第 %d 天" % game.day, Era.Style.ACCENT),
 			Era.text("名字：%s　年龄：%s" % [display_name, age_text]),
 			Era.text("体力：%d　精力：%d" % [stamina.value, energy.value]),
 			Era.text("对玩家好感：%d" % relation_text),

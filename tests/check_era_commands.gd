@@ -28,7 +28,7 @@ func _ready() -> void:
 	if Era.row_count() != 7:
 		failures.append("选择后应追加 1 行，实际 %d" % Era.row_count())
 
-	var tester := Era.state.character_book.find(&"test_character")
+	var tester := (EraArch.instance.get_model("Game") as GameModel).character_book.find(&"test_character")
 	var life := tester.get_component(LifeComponent) as LifeComponent if tester != null else null
 	if life == null or life.value != 7:
 		failures.append("选择 0 后测试角色的生命组件应为 7，实际 %s" % (

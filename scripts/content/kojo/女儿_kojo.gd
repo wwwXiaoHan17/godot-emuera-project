@@ -2,7 +2,7 @@ extends KojoBook
 ## 女儿的口上（普通 GDScript 函数）
 ##
 ## 和写普通剧情脚本一样：Era.print / if / pick_random；
-## 固定上下文用 [code]context.speaker/player/state[/code]，临时数据用
+## 固定上下文用 [code]context.speaker/player/model()[/code]，临时数据用
 ## [code]context.extras[/code]；带按钮的口上直接 print_button + await Era.input()。
 ## 称呼统一走 [method KojoContext.speaker_name]（说话人→玩家）/
 ## [method KojoContext.listener_name]（玩家→说话人）：内建判空，不再手写 name_for。

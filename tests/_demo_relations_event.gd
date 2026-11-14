@@ -68,7 +68,7 @@ func run(context: EventContext) -> GDScript:
 
 ## 用 .tres 原型 spawn 出运行时实例（以后读档也走这里）。
 func _ensure_characters() -> void:
-	var book := Era.state.character_book
+	var book := (EraArch.instance.get_model("Game") as GameModel).character_book
 	if book == null:
 		book = CharacterBook.new()
 		Era.set_character_book(book)

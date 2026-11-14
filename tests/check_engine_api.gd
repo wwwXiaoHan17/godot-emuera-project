@@ -1,7 +1,7 @@
 extends Node
 ## CheckEngineApi, 校验引擎 API 与上游能力对齐
 ##
-## 覆盖：Era.state 只读收窄 + set_character_book、Era.target 与口上 speaker 语义、
+## 覆盖：GameModel 状态真源 + Era.state 快照 + set_character_book、Era.target 与口上 speaker 语义、
 ## EventContext（target/characters_with/each/get_value/name_between）、
 ## KojoContext 称呼方向、GameState day/flags、CharacterBook 信号与存档字典、
 ## SaveManager JSON 存档（往返/版本门禁/宽容读取）、CharaCsvLoader 三样例、
@@ -34,19 +34,26 @@ func _ready() -> void:
 	var failures: Array[String] = []
 	await get_tree().process_frame
 
-	# ---------- 1) GameState：day/flags 默认值；Era.state 只读但字段可改 ----------
+	# ---------- 1) 快照类型 GameState 默认值；状态真源是 GameModel ----------
 	var fresh_state := GameState.new()
 	if fresh_state.day != 1:
 		failures.append("GameState.day 默认应为 1，实际 %d" % fresh_state.day)
 	fresh_state.flags[&"mood"] = 3
 	if int(fresh_state.flags.get(&"mood", 0)) != 3:
 		failures.append("GameState.flags 应可按 StringName 键读写")
+	var game := EraArch.instance.get_model("Game") as GameModel
+	if game == null:
+		failures.append("EraArch 没有注册 GameModel")
+	elif game.day != 1:
+		failures.append("GameModel.day 初始应为 1，实际 %d" % game.day)
 	if Era.state == null or not (Era.state is GameState):
-		failures.append("Era.state 应为 GameState")
-	Era.state.day = 5
+		failures.append("Era.state 应返回 GameState 快照")
+	game.set_day(5)
+	if game.day != 5:
+		failures.append("GameModel.set_day 后 day 应为 5，实际 %d" % game.day)
 	if Era.state.day != 5:
-		failures.append("Era.state 字段应可读写（只收窄整体替换）")
-	Era.state.day = 1
+		failures.append("Era.state 快照应反映 GameModel 的新 day")
+	game.set_day(1)
 
 	# ---------- 2) 组装角色表 + 角色样例 ----------
 	var player := Character.new()
@@ -77,14 +84,13 @@ func _ready() -> void:
 	book.add(daughter)
 	book.add(maid)
 	Era.set_character_book(book)
-	if Era.state.character_book != book:
-		failures.append("Era.set_character_book 应替换 Era.state.character_book")
+	if game.character_book != book:
+		failures.append("Era.set_character_book 应替换 GameModel.character_book")
 	if Era.character(&"daughter") != daughter:
 		failures.append("Era.character 应能查到女儿")
 
 	# ---------- 3) EventContext 新方法 ----------
 	var context := EventContext.new()
-	context.state = Era.state
 	context.player = player
 	if context.character(&"daughter") != daughter:
 		failures.append("context.character(&“daughter”) 没找到")

@@ -5,14 +5,15 @@ extends Node
 ## 确认后写女儿的天赋组件并进入第 1 天。
 ## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
 
-const TALENT_SELECT := preload("res://scripts/content/events/type_system_talent_select.gd")
+const TALENT_SELECT := preload("res://scripts/content/events/custom_event/select_talent.gd")
 
 
 func _ready() -> void:
 	var failures: Array[String] = []
 
 	# Phase B 起事件自身不再 ensure 装配（收敛到 new_game 一处），测试自带装配。
-	Era.set_character_book(CharacterSetup.ensure(Era.state.character_book))
+	var game := EraArch.instance.get_model("Game") as GameModel
+	Era.set_character_book(CharacterSetup.ensure(game.character_book))
 	Era.start(TALENT_SELECT)
 	var guard := 0
 	while Era.row_count() < 5 and guard < 120:
@@ -56,7 +57,7 @@ func _ready() -> void:
 		(grid.get_button(2) as Button).pressed.emit()
 		(grid.get_button(9998) as Button).pressed.emit()
 
-		var daughter := Era.state.character_book.find(&"daughter") if Era.state.character_book != null else null
+		var daughter := game.character_book.find(&"daughter") if game.character_book != null else null
 		if daughter == null:
 			failures.append("确认后应已装配女儿角色")
 		else:
@@ -70,7 +71,7 @@ func _ready() -> void:
 		if Era.row_count() != 7:
 			failures.append("确认后应再打印 2 行，实际 %d" % Era.row_count())
 
-		# 穿过 type_a_new_game 剧情（等键 + 双按钮）→ 第 1 天（面板块：3 行）
+		# 穿过 demo 剧情（等键 + 双按钮）→ 第 1 天（面板块：3 行）
 		await _walk_until_day_start()
 		if Era.row_count() != 3:
 			failures.append("进入第 1 天应有 3 行（面板块版），实际 %d" % Era.row_count())
@@ -85,14 +86,14 @@ func _ready() -> void:
 		get_tree().quit(1)
 
 
-## 穿过 type_a_new_game 剧情（等键 + 双按钮 input），直到第 1 天出现。
+## 穿过 demo 剧情（等键 + 双按钮 input），直到第 1 天出现。
 ## 第 1 天用面板块（3 行），靠“有没有带按钮 5 的面板块”判断到站，不能只看行数。
 func _walk_until_day_start() -> void:
 	var guard := 0
 	while guard < 240:
 		if _is_day_start_visible():
 			return
-		Era._choose(0)      # 过 type_a_new_game 的双按钮 input（非 input 期会被引擎忽略，无害）
+		Era._choose(0)      # 过 demo 的双按钮 input（非 input 期会被引擎忽略，无害）
 		Era._resolve_key()  # 过 print_wait 的等键
 		await get_tree().process_frame
 		guard += 1

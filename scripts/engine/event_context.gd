@@ -2,11 +2,17 @@ class_name EventContext
 extends RefCounted
 ## EventContext, 事件的随身工具包
 ##
-## 拿数据用 context（人、主角、状态），做事用 Era.*。
+## 拿数据用 context（人、主角、模型），做事用 Era.*。
 ## player 是 CharacterBook.protagonist_id 的绑定（可为 null），不是按 id 查找。
+##
+## 游戏状态（天数/全局标记/角色表）的真源是 QFramework 模型层：
+## [codeblock]
+## var game := context.model("Game") as GameModel
+## Era.print("第 %d 天" % game.day)
+## game.set_day(2)   # 写走 setter（会广播 game_changed）
+## [/codeblock]
 
 var player: Character
-var state: GameState
 
 ## 当前交互对象（对标 Emuera 的 TARGET）：直接读 [member Era.target]，
 ## 随 [method Era.set_target] 实时变化；口上执行期间等于说话人。
@@ -19,14 +25,26 @@ var target: Character:
 		return Era.target
 
 
+## 按名字取架构层模型（QFramework Model）；未注册/架构未挂载时返回 null。
+## [codeblock]
+## var game := context.model("Game") as GameModel
+## var hp: int = game.character_book.find(&"daughter").get_component(LifeComponent).value
+## [/codeblock]
+func model(name: String) -> AbstractModel:
+	if EraArch.instance == null:
+		return null
+	return EraArch.instance.get_model(name)
+
+
 ## 按 id 取角色；查无此人返回 null。
 ## [codeblock]
 ## var 女儿 := context.character(&"daughter")
 ## [/codeblock]
 func character(id: StringName) -> Character:
-	if state == null or state.character_book == null:
+	var game := model("Game") as GameModel
+	if game == null or game.character_book == null:
 		return null
-	return state.character_book.find(id)
+	return game.character_book.find(id)
 
 
 ## 所有装了指定组件类型的角色（线性扫描角色表，含子类组件）。
@@ -36,9 +54,10 @@ func character(id: StringName) -> Character:
 ## [/codeblock]
 func characters_with(type: Script) -> Array[Character]:
 	var result: Array[Character] = []
-	if state == null or state.character_book == null:
+	var game := model("Game") as GameModel
+	if game == null or game.character_book == null:
 		return result
-	for entry in state.character_book.characters:
+	for entry in game.character_book.characters:
 		if entry != null and entry.get_component(type) != null:
 			result.append(entry)
 	return result

@@ -89,7 +89,7 @@ func run(context: EventContext) -> GDScript:
 
 
 func _ensure_characters() -> void:
-	var book := Era.state.character_book
+	var book := (EraArch.instance.get_model("Game") as GameModel).character_book
 	if book == null:
 		book = CharacterBook.new()
 		Era.set_character_book(book)

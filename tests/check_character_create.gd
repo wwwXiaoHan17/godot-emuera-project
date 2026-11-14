@@ -45,7 +45,7 @@ func _ready() -> void:
 	host.add_child(isolated)
 	await get_tree().process_frame
 	if (isolated.get_node("%NameEdit") as LineEdit).text != "初始名":
-		failures.append("页面不应读取 Era.state；实际显示 %s" % (isolated.get_node("%NameEdit") as LineEdit).text)
+		failures.append("页面不应读取全局游戏状态；实际显示 %s" % (isolated.get_node("%NameEdit") as LineEdit).text)
 	isolated.queue_free()
 
 	# 3) 改名字、年龄 +2，确认后交出英文键结果

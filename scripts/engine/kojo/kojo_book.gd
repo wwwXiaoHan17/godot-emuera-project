@@ -21,7 +21,7 @@ extends Resource
 ## [/codeblock]
 ## [br][br]
 ## 事件函数的 [param context] 由 [method Era.kojo] 填：
-## 固定字段 [code]speaker / player / state[/code]，临时数据在 [code]extras[/code]。
+## 固定字段 [code]speaker / player / model()[/code]，临时数据在 [code]extras[/code]。
 
 var events: Dictionary[StringName, Callable] = {}
 
