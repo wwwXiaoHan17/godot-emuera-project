@@ -4,7 +4,7 @@ extends EraEvent
 ## 流程：装配角色 → 挂载角色创建页（名字/年龄）→ 写女儿角色 → 等键 → 选天赋。
 
 const CHARACTER_CREATE := preload("res://scripts/content/screens/character_create.tscn")
-const TalentSelect := preload("res://scripts/content/events/type_system_talent_select.gd")
+const TalentSelect := preload("res://scripts/content/events/custom_event/select_talent.gd")
 
 
 func run(context: EventContext) -> GDScript:

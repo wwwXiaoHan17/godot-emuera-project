@@ -5,7 +5,7 @@ extends EraEvent
 ## 数字是地点按钮：点一下，Era.input() 返回地点编号。
 
 const MAP_DATA := preload("res://scripts/content/maps/era_tw_field_map.gd")
-const DayStart := preload("res://scripts/content/events/day_start.gd")
+const DayStart := preload("res://scripts/content/events/custom_event/day_start.gd")
 const MAP_DEFAULT_COLOR := Color(0.78, 0.78, 0.78)
 
 

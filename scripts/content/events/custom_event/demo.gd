@@ -40,4 +40,4 @@ func run(context: EventContext) -> GDScript:
 	await Era.print_wait("咳咳，闲话就说到这里")
 	await Era.print_wait("还请享受接下来的时光吧~")
 	
-	return load("res://scripts/content/events/day_start.gd")
+	return load("res://scripts/content/events/custom_event/day_start.gd")

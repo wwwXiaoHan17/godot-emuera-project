@@ -11,7 +11,7 @@ extends EraEvent
 const ART_COLOR := "#c02f45"
 
 ## 下一个事件：点“开始游戏”后进入“创建角色”。
-const NewGame := preload("res://scripts/content/events/new_game.gd")
+const NewGame := preload("res://scripts/content/events/event/new_game.gd")
 
 ## 旧的 start.tscn 里的 6 行点阵字，原样保留。
 const ART_LINES := [
@@ -38,6 +38,7 @@ func run(context: EventContext) -> GDScript:
 	Era.print_button("开始游戏", 1, HORIZONTAL_ALIGNMENT_CENTER)
 	Era.print_button("继续游戏", 2, HORIZONTAL_ALIGNMENT_CENTER)
 	Era.print_button("关于游戏", 3, HORIZONTAL_ALIGNMENT_CENTER)
+	Era.print_button("DEBUG", 4, HORIZONTAL_ALIGNMENT_CENTER)
 	Era.print_rule(RULE_CHAR)
 
 	match await Era.input():
@@ -51,5 +52,7 @@ func run(context: EventContext) -> GDScript:
 			Era.print("这是用 Godot 做的 Era 风格实验。", Era.Style.DIM)
 			await Era.wait_key()
 			return get_script() as GDScript
+		4:
+			return load("res://scripts/content/events/debug/gate.gd")
 		_:
 			return
