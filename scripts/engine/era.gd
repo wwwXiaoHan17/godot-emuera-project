@@ -75,21 +75,8 @@ var _pending_buttons: Array[Dictionary] = []
 var _active_buttons: Dictionary = {}
 var _input_active := false
 var _waiting_key := false
-var _grid_mode := false
-var _grid_columns := 3
-var _grid_items: Array = []
 var _pending_grids: Array = []
 var _active_grids: Array = []
-var _panel_mode := false
-var _panels: Array = []
-var _current_panel: Dictionary = {}
-var _hbox_mode := false
-var _hbox_items: Array = []
-var _hbox_separation := 0
-var _tabs_mode := false
-var _tabs_rows := 0
-var _tabs: Array = []
-var _current_tab: Dictionary = {}
 var _pending_tab_blocks: Array = []
 var _active_tab_blocks: Array = []
 
@@ -146,25 +133,12 @@ func print_wait(
 ## [br][br]
 ## [param hide_number]：为 [code]true[/code] 时只显示 [param text]，不带 [code][编号] [/code] 前缀；
 ## 按钮仍然按 [param id] 参与 [method input]（适合“角色名字 / 性别”这种不需要编号的按钮）。
-## [br][br]
-## 写在收集模式里时按“最内层优先”归属：格子 > 横排段 > 面板 > 页签；都不在就是顶层的一行。
 func print_button(
 	text: String,
 	id: int,
 	align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT,
 	hide_number: bool = false
 ) -> void:
-	# 格子收集模式下，先放进当前块，end_grid() 时一次画出（动作项）
-	if _grid_mode:
-		_grid_items.append({
-			"id": id, "text": text, "kind": "action", "hide_number": hide_number,
-		})
-		return
-	# 面板 / 页签收集模式下，先放进最内层容器（横排段 > 面板 > 页签），收尾时一次画出
-	if _container_add_item({
-		"kind": "button", "id": id, "text": text, "align": align, "hide_number": hide_number,
-	}):
-		return
 	var row: Variant = BUTTON_ROW_SCENE.instantiate()
 	_screen.append_row(row)
 	row.setup(text, id, align, hide_number)
@@ -172,119 +146,47 @@ func print_button(
 	_pending_buttons.append({"id": id, "row": row})
 
 
-## 追加一个“选择项”。
+## 追加一个“选择项”——已废弃：请改用链式 [method toggle]，
+## 放进 [code]Era.grid / Era.panel / Era.tab[/code] 里再随 [method show] / [method screen] 提交。
 ## [br][br]
-## 选中＝青色、未选＝白色、[param disabled] = true 时灰色且点击无效。
-## 点击只切换自己，不会让 [method input] 返回；内容可接句柄的 [code]toggled[/code]
-## 信号处理互斥/上限。
-## [br][br]
-## 写在格子里时是一个格子的选择项；写在面板 / 页签里时就是竖排的一个可切换按钮。
+## 原语义：选中＝青色、未选＝白色、[param disabled] = true 时灰色且点击无效。
+## 点击只切换自己，不会让 [method input] 返回（内容可接句柄的 [code]toggled[/code]
+## 信号处理互斥/上限）。
 func print_toggle(
 	text: String,
 	id: int,
 	selected: bool = false,
 	disabled: bool = false
 ) -> void:
-	if _grid_mode:
-		_grid_items.append({
-			"id": id,
-			"text": text,
-			"kind": "toggle",
-			"selected": selected,
-			"disabled": disabled,
-		})
-		return
-	if _container_add_item({
-		"kind": "toggle",
-		"id": id,
-		"text": text,
-		"selected": selected,
-		"disabled": disabled,
-	}):
-		return
-	push_warning("Era：print_toggle 只能写在 begin_grid / begin_panel / begin_tab 里")
+	push_warning("Era：print_toggle 请用链式 Era.toggle（放 Era.grid/panel/tab 里）")
 
 
-## 追加一个“纯文字格”（不可点、不带编号）。
+## 追加一个“纯文字格”（不可点、不带编号）——已废弃：请改用链式 [method cell]，
+## 放进 [code]Era.grid / Era.panel / Era.tab[/code] 里再随 [method show] / [method screen] 提交。
 ## [br][br]
-## 用来做状态面板、表头、以及“一行里文字 + 按钮”的混排。
+## 原用途：状态面板、表头、以及“一行里文字 + 按钮”的混排；
 ## 颜色取自 [param style]，对齐用 [enum HorizontalAlignment]。
-## [br][br]
-## 写在格子里时是一个格子的文字格；写在面板 / 页签里时就是一行带样式对齐的普通文字。
 func print_cell(
 	text: String,
 	style: Style = Style.NORMAL,
 	align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT
 ) -> void:
-	if _grid_mode:
-		_grid_items.append({
-			"id": -1,
-			"text": text,
-			"kind": "text",
-			"color": _style_color(style),
-			"align": align,
-		})
-		return
-	if _container_add_item({
-		"kind": "cell",
-		"text": text,
-		"color": _style_color(style),
-		"align": align,
-	}):
-		return
-	push_warning("Era：print_cell 只能写在 begin_grid / begin_panel / begin_tab 里")
+	push_warning("Era：print_cell 请用链式 Era.cell（放 Era.grid/panel/tab 里）")
 
 
-## 开始收集一块多列格子；之后用 [method print_toggle] / [method print_button] / [method print_cell] 往里加项，
-## [method end_grid] 一次构建并挂上。适合“一行一行写选项，最后排成多列”的写法。
+## 格子提交：链式 [code]Era.show(Era.grid(...))[/code] 的构建体
+## （自旧命令式格子收尾体逐字抽取，行为等价）。
 ## [br][br]
-## 可以写在顶层，也可以嵌在面板（[method begin_panel]）或页签（[method begin_tab]）里；
-## 格子里不能再开格子，横排段里也不能开格子。
-func begin_grid(columns: int = 3) -> void:
-	if _grid_mode:
-		push_warning("Era：begin_grid 不能嵌套，先 end_grid")
-		return
-	if _hbox_mode:
-		push_warning("Era：横排段里不能开格子，先 end_hbox")
-		return
-	_grid_mode = true
-	_grid_columns = maxi(1, columns)
-	_grid_items.clear()
-
-
-## 结束收集，构建格子块；返回格子句柄（用它 get_selected / set_disabled / 接 toggled）。
-## [br][br]
-## 只有格子里的动作项（[method print_button]）会让 [method input] 返回编号；
-## 选择项（[method print_toggle]）点击只改自己；文字格（[method print_cell]）不可点。
-## [br][br]
-## 嵌在面板 / 页签里时不再单独占一行：建好的 [GridRow] 会作为项交给最内层容器
-## （面板优先于页签），由面板块 / 页签块一起排版。
-func end_grid() -> Variant:
-	_grid_mode = false
-	var items := _grid_items.duplicate()
-	_grid_items.clear()
-	return _commit_grid(items, _grid_columns, _grid_available_width(), _panel_mode or _tabs_mode)
-
-
-## 格子提交：end_grid 与链式 [code]Era.show(Era.grid(...))[/code] 共用的同一段构建体
-## （自旧 end_grid 体自 [code]GRID_ROW_SCENE.instantiate()[/code] 起逐字抽取，行为等价）。
-## [br][br]
-## [param nested] = true 表示当前在面板 / 页签收集模式里：GridRow 当成一项交给最内层容器；
-## 交给容器失败（比如页签模式里没开着页签）时仍落回顶层单独占一行。
-func _commit_grid(items: Array, columns: int, available_width: float, nested: bool) -> Variant:
+## 只有格子里的动作项（[method btn]）会让 [method input] 返回编号；
+## 选择项（[method toggle]）点击只改自己；文字格（[method cell]）不可点。
+func _commit_grid(items: Array, columns: int, available_width: float) -> Variant:
 	if items.is_empty():
 		return null
 
 	var row: Variant = GRID_ROW_SCENE.instantiate()
 	row.setup(items, columns, available_width)
 	row.picked.connect(_on_button_picked)
-	if nested:
-		# 嵌在面板 / 页签里：GridRow 当成一项交给最内层容器，不 append_row。
-		# 按钮登记交给外层容器（面板块 / 页签块）去做：数字键过滤要看按钮属于哪个页签，
-		# 只认外层的 is_button_active()，GridRow 自己不知道自己在哪一页。
-		if _container_add_item({"kind": "grid", "grid": row}):
-			return row
-	# 顶层（或没有可用的容器）：跟以前一样单独占一行
+	# 单独占一行；动作项登记进本轮按钮表（嵌进面板 / 页签的格子由容器自己的提交路径处理）
 	_screen.append_row(row)
 	_pending_grids.append(row)
 	_register_grid_buttons(row, items)
@@ -294,10 +196,7 @@ func _commit_grid(items: Array, columns: int, available_width: float, nested: bo
 ## 追加一条占满整行的分割线。
 ## [br][br]
 ## [param char] 用来重复的符号；重复次数按当前文字区宽度算。
-## 写在面板 / 页签里时按那块自己的内容宽度算，作为竖排的一项。
 func print_rule(char: String = "╍") -> void:
-	if _container_add_item({"kind": "rule", "char": char}):
-		return
 	var row: Variant = RULE_ROW_SCENE.instantiate()
 	_screen.append_row(row)
 	row.setup(char, _screen.text_char_count(char))
@@ -312,8 +211,6 @@ func print_rule(char: String = "╍") -> void:
 ## [br][br]
 ## 返回地图行句柄（可接 [code]picked[/code] 信号、调 [code]make_inert[/code]）。
 func print_map(rows: Array, color_rows: Array, default_color: Color = Color(0.78, 0.78, 0.78)) -> Variant:
-	if _container_add_item({"kind": "map", "rows": rows, "colors": color_rows, "color": default_color}):
-		return null
 	var row: Variant = ASCII_MAP_ROW_SCENE.instantiate()
 	_screen.append_row(row)
 	row.setup(rows, color_rows, default_color)
@@ -336,7 +233,7 @@ func print_gap(count: int = 1) -> void:
 ## Era 链式 builder 的脚本。两套词汇：[code]Era.print*[/code] 叙事流不动；
 ## 链式树用下面的名词工厂（[code]Era.tabs(20).child(Era.tab("t").child(Era.text("x")))[/code]），
 ## 用 [method show] / [method screen] 提交。builder 只收集与命令式 API 完全相同的
-## 数据字典，提交走同一套 [code]_commit_*[/code] 助手（与 end_* 行为等价）。
+## 数据字典，提交走同一套 [code]_commit_*[/code] 助手（与旧命令式 API 行为等价）。
 ## 用 [code]preload + .new()[/code]，不依赖全局类缓存。
 const EraNodeBuilder := preload("res://scripts/engine/builders/era_node_builder.gd")
 const EraTextBuilder := preload("res://scripts/engine/builders/era_text_builder.gd")
@@ -476,8 +373,7 @@ func show(builder: EraNodeBuilder) -> Variant:
 		product = _commit_grid(
 			grid_item.get("items", []),
 			int(grid_item.get("columns", 3)),
-			_grid_available_width(),
-			_panel_mode or _tabs_mode
+			_grid_available_width()
 		)
 	elif is_instance_of(builder, EraHBoxBuilder) or is_instance_of(builder, EraPanelBuilder) or is_instance_of(builder, EraTabBuilder):
 		push_warning("Era：hbox/panel 只能作为容器孩子")
@@ -529,18 +425,15 @@ func _screen_one(builder: Variant) -> Variant:
 	return show(builder)
 
 
-## 顶层叶子提交：走与 print_* 完全相同的现管线（含格子 / 容器收集模式的中途拦截），
-## 各分支逐字段镜像 [method print] / [method print_button] / [method print_toggle] /
-## [method print_cell] / [method print_rule] / [method print_map] / [method print_gap]。
-## 返回新建的行节点；被收进格子 / 容器或被警告忽略时返回 [code]null[/code]。
+## 顶层叶子提交：走与 print_* 完全相同的现管线，各分支逐字段镜像
+## [method print] / [method print_button] / [method print_rule] / [method print_map] / [method print_gap]。
+## 返回新建的行节点；被警告忽略时返回 [code]null[/code]。
 func _commit_top_item(item: Dictionary) -> Variant:
 	var kind := str(item.get("kind", ""))
 	if kind == "text_wait":
 		kind = "text"
 	match kind:
 		"text":
-			if _container_add_item(item):
-				return null
 			var text_row: Variant = TEXT_ROW_SCENE.instantiate()
 			_screen.append_row(text_row)
 			text_row.setup(
@@ -550,14 +443,6 @@ func _commit_top_item(item: Dictionary) -> Variant:
 			)
 			return text_row
 		"button":
-			if _grid_mode:
-				_grid_items.append({
-					"id": int(item.get("id", -1)), "text": str(item.get("text", "")),
-					"kind": "action", "hide_number": bool(item.get("hide_number", false)),
-				})
-				return null
-			if _container_add_item(item):
-				return null
 			var button_row: Variant = BUTTON_ROW_SCENE.instantiate()
 			_screen.append_row(button_row)
 			button_row.setup(
@@ -570,44 +455,18 @@ func _commit_top_item(item: Dictionary) -> Variant:
 			_pending_buttons.append({"id": int(item.get("id", -1)), "row": button_row})
 			return button_row
 		"toggle":
-			if _grid_mode:
-				_grid_items.append({
-					"id": int(item.get("id", -1)),
-					"text": str(item.get("text", "")),
-					"kind": "toggle",
-					"selected": bool(item.get("selected", false)),
-					"disabled": bool(item.get("disabled", false)),
-				})
-				return null
-			if _container_add_item(item):
-				return null
-			push_warning("Era：print_toggle 只能写在 begin_grid / begin_panel / begin_tab 里")
+			push_warning("Era：toggle 只能作为容器孩子（放 Era.grid / Era.panel / Era.tab 里）")
 			return null
 		"cell":
-			if _grid_mode:
-				_grid_items.append({
-					"id": -1,
-					"text": str(item.get("text", "")),
-					"kind": "text",
-					"color": item.get("color", _style_color(Style.NORMAL)),
-					"align": int(item.get("align", HORIZONTAL_ALIGNMENT_LEFT)),
-				})
-				return null
-			if _container_add_item(item):
-				return null
-			push_warning("Era：print_cell 只能写在 begin_grid / begin_panel / begin_tab 里")
+			push_warning("Era：cell 只能作为容器孩子（放 Era.grid / Era.panel / Era.tab 里）")
 			return null
 		"rule":
-			if _container_add_item(item):
-				return null
 			var rule_row: Variant = RULE_ROW_SCENE.instantiate()
 			_screen.append_row(rule_row)
 			var rule_char := str(item.get("char", "╍"))
 			rule_row.setup(rule_char, _screen.text_char_count(rule_char))
 			return rule_row
 		"map":
-			if _container_add_item(item):
-				return null
 			var map_row: Variant = ASCII_MAP_ROW_SCENE.instantiate()
 			_screen.append_row(map_row)
 			map_row.setup(item.get("rows", []), item.get("colors", []), item.get("color", Color(0.78, 0.78, 0.78)))
@@ -625,11 +484,10 @@ func _commit_top_item(item: Dictionary) -> Variant:
 
 
 ## 组装容器 builder 的孩子为“现管线”要的项数组：叶子取 [method EraNodeBuilder.to_item]；
-## gap 展开成空格文字行（与 print_gap 在容器里的落法一致）；grid / panels 换成带节点的项
-## （与 end_grid / end_panels 嵌套分支一致）；不允许的孩子（页签、裸面板）警告跳过。
+## gap 展开成空格文字行（与 print_gap 在容器里的落法一致）；grid / panels 换成带节点的项；
+## 不允许的孩子（页签、裸面板）警告跳过。
 ## [br][br]
-## [param grid_width] 嵌套格子用的可用宽度（面板宽 - 16 或文字区宽 - 16，
-## 与 [method _grid_available_width] 同表）。
+## [param grid_width] 嵌套格子用的可用宽度（面板宽 - 16 或文字区宽 - 16，至少 60px）。
 func _fluent_items(children: Array, grid_width: float, allow_panels: bool) -> Array:
 	var items: Array = []
 	for child in children:
@@ -654,8 +512,9 @@ func _fluent_items(children: Array, grid_width: float, allow_panels: bool) -> Ar
 			if not allow_panels:
 				push_warning("Era：面板块不能嵌在面板里（Era.panels 只能写在顶层或页签里）")
 				continue
-			var panels_item: Dictionary = c.to_item()
-			items.append(_commit_panels_into_tab(panels_item.get("panels", [])))
+			# 先按 _fluent_panels 组装面板数组（嵌套格子换成带节点的项，与面板宽同表量宽度），
+			# 再交给页签里面的面板块提交（不提前 build，进树后由页签块触发）。
+			items.append(_commit_panels_into_tab(_fluent_panels(c)))
 			continue
 		var d: Dictionary = c.to_item()
 		if str(d.get("kind", "")) == "gap":
@@ -672,8 +531,7 @@ func _fluent_items(children: Array, grid_width: float, allow_panels: bool) -> Ar
 
 
 ## 组装 [method tabs] 的页签数组：每个 Era.tab → [code]{title, items}[/code]，
-## items 走 [method _fluent_items]（嵌套格子按文字区宽 - 16 量，与页签里的
-## [method _grid_available_width] 同表）。
+## items 走 [method _fluent_items]（嵌套格子按文字区宽 - 16 量，至少 60px）。
 func _fluent_tabs(tabs_builder: Variant) -> Array:
 	var tabs: Array = []
 	for child in tabs_builder.child_builders:
@@ -688,7 +546,7 @@ func _fluent_tabs(tabs_builder: Variant) -> Array:
 
 
 ## 组装 [method panels] 的面板数组：每个 Era.panel → [code]{x, y, w, h, rows, items}[/code]
-## （嵌套格子按面板宽 - 16 量，与 [method _grid_available_width] 同表）。
+## （嵌套格子按面板宽 - 16 量，至少 60px）。
 func _fluent_panels(panels_builder: Variant) -> Array:
 	var panels: Array = []
 	for child in panels_builder.child_builders:
@@ -708,140 +566,8 @@ func _fluent_panels(panels_builder: Variant) -> Array:
 
 # -------------------- EraFlet 面板块 --------------------
 
-## 开始收集一块 EraFlet 面板；之后用 [method begin_panel] / [method end_panel] 逐个描述面板，
-## [method end_panels] 一次挂上。
-## [br][br]
-## 面板里的坐标、大小都由调用方自己写；整块高度 = 所有面板里最长的那块行数 × 26px。
-## [br][br]
-## 可以写在顶层，也可以写在页签（[method begin_tab]）里；写在格子或横排段里会被警告忽略。
-func begin_panels() -> void:
-	if _panel_mode:
-		push_warning("Era：begin_panels 已经在里面了")
-		return
-	if _grid_mode or _hbox_mode:
-		push_warning("Era：begin_panels 不能写在格子或横排段里")
-		return
-	_panel_mode = true
-	_panels.clear()
-	_current_panel = {}
-	_hbox_mode = false
-	_hbox_items.clear()
-
-
-## 开始一个面板。
-## [br][br]
-## [param x] / [param y] 是相对面板块左上角的像素坐标；
-## [param width] / [param height] 是面板大小；
-## [param rows] 是这块面板占的文字行数（整块高度取所有面板的最大值）。
-func begin_panel(x: int, y: int, width: int, height: int, rows: int) -> void:
-	if not _panel_mode:
-		push_warning("Era：begin_panel 只能写在 begin_panels / end_panels 之间")
-		return
-	if _hbox_mode:
-		push_warning("Era：横排段里不能开面板，先 end_hbox")
-		return
-	if not _current_panel.is_empty():
-		push_warning("Era：上一个面板还没 end_panel")
-		return
-	_current_panel = {
-		"x": x, "y": y, "w": width, "h": height, "rows": rows, "items": [],
-	}
-
-
-## 结束当前面板。
-func end_panel() -> void:
-	if not _panel_mode:
-		push_warning("Era：end_panel 不在面板收集模式里")
-		return
-	if _hbox_mode:
-		push_warning("Era：面板里还有没结束的横排段，先 end_hbox")
-		return
-	if _current_panel.is_empty():
-		push_warning("Era：end_panel 前面没有 begin_panel")
-		return
-	_panels.append(_current_panel)
-	_current_panel = {}
-
-
-## 在当前面板或当前页签里开一段横排；段里的文字和按钮从左到右排。
-## [br][br]
-## [param separation] 是段内元素间距（默认 0）。
-## [br][br]
-## 横排段不能开在格子里，也不能嵌套自己。
-func begin_hbox(separation: int = 0) -> void:
-	if _hbox_mode:
-		push_warning("Era：begin_hbox 不能嵌套")
-		return
-	if _grid_mode:
-		push_warning("Era：格子里的内容不能开横排段，先 end_grid")
-		return
-	if _panel_mode and _current_panel.is_empty():
-		push_warning("Era：begin_hbox 只能写在面板里面")
-		return
-	if not _panel_mode and not _tabs_mode:
-		push_warning("Era：begin_hbox 只能写在面板或页签里面")
-		return
-	if _tabs_mode and not _panel_mode and _current_tab.is_empty():
-		push_warning("Era：begin_hbox 只能写在页签里面")
-		return
-	_hbox_mode = true
-	_hbox_separation = separation
-	_hbox_items.clear()
-
-
-## 结束横排段：段作为一个项交给父容器（面板优先，其次页签）。
-func end_hbox() -> void:
-	if not _hbox_mode:
-		push_warning("Era：end_hbox 前面没有 begin_hbox")
-		return
-	_hbox_mode = false
-	var item := {
-		"kind": "hbox",
-		"separation": _hbox_separation,
-		"items": _hbox_items.duplicate(),
-	}
-	_hbox_items.clear()
-	if _panel_mode and not _current_panel.is_empty():
-		_current_panel["items"].append(item)
-		return
-	if _tabs_mode and not _current_tab.is_empty():
-		_current_tab["items"].append(item)
-		return
-	push_warning("Era：end_hbox 找不到能放这段横排的面板或页签")
-
-
-## 结束收集，构建整块面板；返回面板块句柄（可接 [code]picked[/code]、调 [code]make_inert[/code]）。
-## [br][br]
-## 写在顶层时跟以前一样单独占一行；写在页签（[method begin_tab]）里时不再占行，
-## 面板块会作为一项交给当前页签排版。
-func end_panels() -> Variant:
-	if not _panel_mode:
-		push_warning("Era：end_panels 不在面板收集模式里")
-		return null
-	if _hbox_mode:
-		end_hbox()
-	if not _current_panel.is_empty():
-		end_panel()
-	_panel_mode = false
-	var panels := _panels.duplicate()
-	_panels.clear()
-	if panels.is_empty():
-		return null
-
-	if _tabs_mode:
-		# 嵌在页签里：面板块当成一项交给当前页签，不 append_row。
-		# 它要等页签块把它挂进树里再 build()——行部件里的 @onready 节点得先进树。
-		var nested_item: Dictionary = _commit_panels_into_tab(panels)
-		var nested_block: Variant = nested_item["block"]
-		if not _container_add_item(nested_item):
-			nested_block.free()
-			return null
-		return nested_block
-	return _commit_panels_top(panels)
-
-
-## 顶层面板块提交：end_panels 顶层分支与链式 [code]Era.show(Era.panels())[/code] 共用
-## （自旧 end_panels 体逐字抽取，行为等价）。
+## 顶层面板块提交：链式 [code]Era.show(Era.panels())[/code] 的构建体
+## （自旧命令式面板收尾体逐字抽取，行为等价）。
 func _commit_panels_top(panels: Array) -> Variant:
 	if panels.is_empty():
 		return null
@@ -854,7 +580,7 @@ func _commit_panels_top(panels: Array) -> Variant:
 	return block
 
 
-## 页签里面板块提交：只造节点带数据、不提前 build（自旧 end_panels 页签分支逐字抽取）。
+## 页签里面板块提交：只造节点带数据、不提前 build（自旧命令式面板收尾的页签分支逐字抽取）。
 ## [br][br]
 ## build 由页签块把它挂进树里之后做——行部件里的 @onready 节点得先进树。
 func _commit_panels_into_tab(panels: Array) -> Dictionary:
@@ -863,34 +589,8 @@ func _commit_panels_into_tab(panels: Array) -> Dictionary:
 	return {"kind": "panels", "block": block, "panels": panels}
 
 
-## 收集模式下把一项内容放进“最内层”的容器：横排段 > 当前面板 > 当前页签。
-## [br][br]
-## 都不在收集模式时返回 [code]false[/code]，由调用方退回顶层的一行。
-func _container_add_item(item: Dictionary) -> bool:
-	if _hbox_mode:
-		_hbox_items.append(item)
-		return true
-	if _panel_mode:
-		if _current_panel.is_empty():
-			push_warning("Era：面板模式下的内容要写在 begin_panel / end_panel 之间")
-			return false
-		_current_panel["items"].append(item)
-		return true
-	if _tabs_mode:
-		if _current_tab.is_empty():
-			push_warning("Era：页签模式下的内容要写在 begin_tab / end_tab 之间")
-			return false
-		_current_tab["items"].append(item)
-		return true
-	return false
-
-
-## 格子要用的可用宽度：嵌在面板里按面板宽度，嵌在页签里按文字区宽度。
+## 顶层格子提交要用的可用宽度：按文字区宽度算。
 func _grid_available_width() -> float:
-	if _panel_mode and not _current_panel.is_empty():
-		return maxf(float(int(_current_panel.get("w", 0))) - 16.0, 60.0)
-	if _tabs_mode:
-		return maxf(_screen.text_width() - 16.0, 60.0)
 	return _screen.text_width()
 
 
@@ -905,89 +605,12 @@ func _register_grid_buttons(row: Variant, items: Array) -> void:
 
 # -------------------- EraTab 页签块 --------------------
 
-## 开始收集一块带页签的死框；之后用 [method begin_tab] / [method end_tab] 逐个描述页签，
-## [method end_tabs] 一次挂上。
-## [br][br]
-## [param rows] 必填：整块占的文字行数（数字键 / 布局都按它算）。
-## 整块高度 = 页签条（含面板留白）+ [param rows] × 26px，放不下的内容会被裁掉并告警。
-## [br][br]
-## 页签块只能写在顶层：写在面板、格子、横排段或另一个页签里都会被警告忽略。
-func begin_tabs(rows: int) -> void:
-	if _tabs_mode:
-		push_warning("Era：begin_tabs 已经在里面了")
-		return
-	if _panel_mode or _grid_mode or _hbox_mode:
-		push_warning("Era：begin_tabs 只能写在顶层（不能放进面板 / 格子 / 横排里）")
-		return
-	if rows <= 0:
-		push_warning("Era：begin_tabs 的 rows 应该大于 0，已按 1 行处理")
-	rows = maxi(1, rows)
-	_tabs_mode = true
-	_tabs_rows = rows
-	_tabs.clear()
-	_current_tab = {}
-
-
-## 开始一个页签。
-## [br][br]
-## [param title] 是页签条上显示的文字。
-## 上一个页签还没 [method end_tab] 时（包括它里面没关的格子 / 横排段），
-## 会先警告再自动收尾，不会丢内容。
-func begin_tab(title: String) -> void:
-	if not _tabs_mode:
-		push_warning("Era：begin_tab 只能写在 begin_tabs / end_tabs 之间")
-		return
-	if not _current_tab.is_empty():
-		push_warning("Era：上一个页签还没 end_tab，已自动收尾")
-		end_tab()
-	_current_tab = {"title": title, "items": []}
-
-
-## 结束当前页签。
-## [br][br]
-## 页签里还开着的格子 / 横排段会先自动收尾（各自会有一条警告）。
-func end_tab() -> void:
-	if not _tabs_mode:
-		push_warning("Era：end_tab 不在页签收集模式里")
-		return
-	if _current_tab.is_empty():
-		push_warning("Era：end_tab 前面没有 begin_tab")
-		return
-	_close_tab_collectors()
-	_tabs.append(_current_tab)
-	_current_tab = {}
-
-
-## 结束收集，构建并挂上整块页签；返回页签块句柄。
+## 页签块提交：链式 [code]Era.show(Era.tabs(...))[/code] 的构建体
+## （自旧命令式页签收尾体逐字抽取，行为等价）。
 ## [br][br]
 ## 句柄上有 [code]get_current_tab / set_current_tab / set_tab_title / tab_count[/code]、
 ## [code]get_selected / set_disabled / is_button_active / button_ids / make_inert[/code]，
 ## 以及 [code]picked / toggled[/code] 两个信号。
-## [br][br]
-## 还没 [method end_tab] 的页签会自动收尾；一个页签都没有时返回 [code]null[/code]。
-func end_tabs() -> Variant:
-	if not _tabs_mode:
-		push_warning("Era：end_tabs 不在页签收集模式里")
-		return null
-	if not _current_tab.is_empty():
-		push_warning("Era：end_tabs 前还有没 end_tab 的页签，已自动收尾")
-		end_tab()
-	elif _grid_mode or _hbox_mode:
-		# 没有开着页签、却留着没收尾的格子 / 横排段：也一并收掉，别把状态带到下一块
-		_close_tab_collectors()
-	_tabs_mode = false
-	var tabs := _tabs.duplicate()
-	_tabs.clear()
-	var rows := _tabs_rows
-	_tabs_rows = 0
-	if tabs.is_empty():
-		return null
-
-	return _commit_tabs(tabs, rows)
-
-
-## 页签块提交：end_tabs 与链式 [code]Era.show(Era.tabs(...))[/code] 共用
-## （自旧 end_tabs 体自 [code]TAB_BLOCK_SCENE.instantiate()[/code] 起逐字抽取，行为等价）。
 func _commit_tabs(tabs: Array, rows: int) -> Variant:
 	if tabs.is_empty():
 		return null
@@ -1001,33 +624,12 @@ func _commit_tabs(tabs: Array, rows: int) -> Variant:
 	return block
 
 
-## 收尾页签里还开着的格子 / 横排段（顺序跟收集时的嵌套顺序相反）。
-func _close_tab_collectors() -> void:
-	if _grid_mode:
-		push_warning("Era：页签里还有没 end_grid 的格子，已自动收尾")
-		end_grid()
-	if _hbox_mode:
-		push_warning("Era：页签里还有没 end_hbox 的横排段，已自动收尾")
-		end_hbox()
-
-
-## 清空屏幕，并丢弃所有还没用上的按钮（页签的收集状态也一起丢掉）。
+## 清空屏幕，并丢弃所有还没用上的按钮。
 func clear() -> void:
 	_screen.clear_rows()
 	_pending_buttons.clear()
 	_active_buttons.clear()
 	_pending_grids.clear()
-	_grid_mode = false
-	_grid_items.clear()
-	_panel_mode = false
-	_panels.clear()
-	_current_panel = {}
-	_hbox_mode = false
-	_hbox_items.clear()
-	_tabs_mode = false
-	_tabs_rows = 0
-	_tabs.clear()
-	_current_tab = {}
 	_pending_tab_blocks.clear()
 	_active_tab_blocks.clear()
 
@@ -1209,8 +811,6 @@ func _run_flow(first_script: GDScript) -> void:
 
 
 func _print_text(text: String, style: Style, align: HorizontalAlignment) -> void:
-	if _container_add_item({"kind": "text", "text": text, "color": _style_color(style), "align": align}):
-		return
 	var row: Variant = TEXT_ROW_SCENE.instantiate()
 	_screen.append_row(row)
 	row.setup(text, _style_color(style), align)
