@@ -53,11 +53,7 @@ func run() -> GDScript:
 				talents.append(talent.talent_name)
 				names.append(str(talent.display_name))
 
-			var daughter := EraApp.game_model.find_character(&"daughter")
-			if daughter != null:
-				var talent_component := daughter.get_component(TalentListComponent) as TalentListComponent
-				if talent_component != null:
-					talent_component.set_talents(talents)
+			await EraApp.send_command(SelectTalentsCommand.new(&"daughter", talents))
 
 			Era.print(
 				"已选天赋：%s" % ("、".join(names) if not names.is_empty() else "（无）"),

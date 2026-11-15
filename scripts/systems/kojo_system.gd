@@ -4,8 +4,8 @@ extends AbstractSystem
 ##
 ## 找角色的 [KojoComponent] → [code]book.get_event[/code] → 启用校验 → 计数 →
 ## 设置一次口上的会话态（[member current_speaker] / [member current_extras]）→
-## TARGET 联动（口上执行期间 [code]GameModel.current_target == speaker[/code]，
-## 结束后恢复）→ [code]await[/code] 口上函数（无参）→ 恢复会话态。
+## [code]await[/code] 口上函数（无参）→ 恢复会话态。
+## **System 不写 Model**：TARGET 联动由 [PlayKojoCommand] 负责。
 ## [br][br]
 ## 口上函数从 QF 层 pull：
 ## [codeblock]
@@ -56,21 +56,15 @@ func play(speaker: Character, event_name: StringName, extras: Dictionary = {}) -
 		return null
 
 	kojo_component.bump_counter(event_name)
-	var game := get_model(GameModel.NAME) as GameModel
-	# 保存旧现场，口上结束后原样恢复（当前没有嵌套口上；以后需要嵌套再上栈）。
+	# 保存会话态，口上结束后原样恢复（当前没有嵌套口上；以后需要嵌套再上栈）。
 	var previous_speaker := current_speaker
 	var previous_extras := current_extras
-	var previous_target: Character = game.current_target if game != null else null
 
 	current_speaker = speaker
 	current_extras = extras.duplicate(true)
-	if game != null:
-		game.set_target(speaker)
 
 	var result: Variant = await callable.call()
 
-	if game != null:
-		game.set_target(previous_target)
 	current_extras = previous_extras
 	current_speaker = previous_speaker
 	return result

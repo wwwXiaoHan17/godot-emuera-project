@@ -29,7 +29,7 @@ func _ready() -> void:
 	if not texts.has("（紧紧抱住。）"):
 		failures.append("选“抱抱”后应打印“（紧紧抱住。）”，实际 %s" % str(texts))
 	if not texts.has("picked=1"):
-		failures.append("Era.kojo 应返回 1，实际行：%s" % str(texts))
+		failures.append("PlayKojoCommand 应返回 1，实际行：%s" % str(texts))
 
 	var kojo := daughter.get_component(KojoComponent) as KojoComponent if daughter != null else null
 	if kojo == null:
@@ -41,7 +41,7 @@ func _ready() -> void:
 		# 关掉“撒娇”后调用：返回 null、不打印
 		kojo.set_event_enabled(&"act_cute", false)
 		Era.clear()
-		var disabled: Variant = await Era.kojo(daughter, &"act_cute", {"partner": EraApp.game_model.find_character(&"player")})
+		var disabled: Variant = await EraApp.send_command(PlayKojoCommand.new(daughter, &"act_cute", {"partner": EraApp.game_model.find_character(&"player")}))
 		if disabled != null or Era.row_count() != 0:
 			failures.append("关掉的口上不应输出，实际 result=%s rows=%d" % [str(disabled), Era.row_count()])
 		kojo.set_event_enabled(&"act_cute", true)

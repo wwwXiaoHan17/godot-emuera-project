@@ -38,7 +38,7 @@ func _ready() -> void:
 	global_daughter.id = &"daughter"
 	global_daughter.display_name = "全局名"
 	book.add(global_daughter)
-	Era.set_character_book(book)
+	EraApp.game_model.set_character_book(book)
 
 	var isolated: Control = PAGE.instantiate()
 	isolated.configure({"display_name": "初始名", "age": 20})

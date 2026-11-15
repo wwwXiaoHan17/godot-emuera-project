@@ -12,9 +12,9 @@ func run() -> GDScript:
 	book.add(player)
 	book.add(daughter)
 	book.protagonist_id = &"player"
-	Era.set_character_book(book)
+	EraApp.game_model.set_character_book(book)
 
 	Era.clear()
-	var picked: int = await Era.kojo(daughter, &"act_cute", {"partner": player})
+	var picked: int = await EraApp.send_command(PlayKojoCommand.new(daughter, &"act_cute", {"partner": player}))
 	Era.print("picked=%d" % picked)
 	return null

@@ -50,12 +50,12 @@ func run() -> GDScript:
 				event_name = &"morning"
 			1:
 				event_name = &"after_training"
-			2: # 带按钮的口上：Era.kojo 会一直等到按钮选完
-				var result: Variant = await Era.kojo(daughter, &"act_cute", {"partner": player})
+			2: # 带按钮的口上：PlayKojoCommand 会一直等到按钮选完
+				var result: Variant = await EraApp.send_command(PlayKojoCommand.new(daughter, &"act_cute", {"partner": player}))
 				
 				Era.clear()
 				Era.print("—— 口上：撒娇 ——", Era.Style.DIM)
-				Era.print("（Era.kojo 返回：%s）" % str(result), Era.Style.DIM)
+				Era.print("（PlayKojoCommand 返回：%s）" % str(result), Era.Style.DIM)
 				Era.print_gap()
 				await Era.print_wait("按任意键返回。", Era.Style.DIM)
 				continue
@@ -81,7 +81,7 @@ func run() -> GDScript:
 
 		#Era.clear()
 		Era.print("—— 口上：%s ——" % event_name, Era.Style.DIM)
-		await Era.kojo(daughter, event_name, {"partner": player})
+		await EraApp.send_command(PlayKojoCommand.new(daughter, event_name, {"partner": player}))
 		Era.print_gap()
 		#await Era.print_wait("按任意键返回。", Era.Style.DIM)
 		await Era.wait_key()
@@ -92,7 +92,7 @@ func _ensure_characters() -> void:
 	var book := (EraApp.get_model(GameModel.NAME) as GameModel).character_book
 	if book == null:
 		book = CharacterBook.new()
-		Era.set_character_book(book)
+		EraApp.game_model.set_character_book(book)
 	if book.find(&"player") != null:
 		return
 	book.add(PLAYER_PROTO.spawn(&"player"))

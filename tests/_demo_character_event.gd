@@ -64,7 +64,7 @@ func _ensure_characters() -> void:
 	var book := (EraApp.get_model(GameModel.NAME) as GameModel).character_book
 	if book == null:
 		book = CharacterBook.new()
-		Era.set_character_book(book)
+		EraApp.game_model.set_character_book(book)
 	if book.find(&"player") != null:
 		return
 

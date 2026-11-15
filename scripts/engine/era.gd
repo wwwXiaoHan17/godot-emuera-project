@@ -684,53 +684,6 @@ func show_screen(scene: PackedScene, data: Dictionary = {}) -> Variant:
 	return result
 
 
-## 状态真源：架构层注册的 [GameModel]（未挂载/未注册时返回 null）。
-func _game_model() -> GameModel:
-	return EraApp.game_model
-
-
-## 引擎侧装配写入口：替换 [GameModel] 里的角色表（对标启动/读档时的整表挂载）。
-## 转调 [code]GameModel.set_character_book[/code]（会同步 protagonist_id 并广播 game_changed）。
-## [codeblock]
-## Era.set_character_book(book)
-## [/codeblock]
-func set_character_book(book: CharacterBook) -> void:
-	var game := _game_model()
-	if game == null:
-		push_warning("Era.set_character_book：EraApp/GameModel 还没挂载")
-		return
-	game.set_character_book(book)
-
-
-## 运行[method Era.kojo]方法会调用一段口上，也就是[i]kojo[/i]。
-## [br][br]
-## [b]原理:[/b]找角色的 [KojoComponent]，调用[param KojoComponent.book]里注册的事件函数。
-## [br][br]
-## [param speaker]: 说话人。传入一个属于[Character]类的变量。然后判断该[Character]是否装配[KojoComponent]，如果没有则返回[code]null[/code]。
-## 口上执行期间引擎保证 [code]GameModel.current_target == speaker[/code]（对标 Emuera 的 TARGET 联动），结束后恢复原值。
-## [br][br]
-## [param event_name]: 传入一个[StringName]类型的变量，然后在[Character]的[param KojoComponent.book]中，根据[param event_name]
-## 寻找对应的[code]Callable[/code][i](也就是使用事件函数)[/i]
-## [br][br]
-## [b]注意[/b]:事件函数就是一个普通 GDScript。它在[KojoBook]类中完成注册。[i](详细你可以去看看[KojoBook]类的注释)[/i]
-## 你可以在事件函数里面写入所有的Era命令。
-## [codeblock]
-## func _morning() -> Variant:
-##     var kojo := EraApp.kojo_system
-##     var game := EraApp.game_model
-##     Era.print("Hello, %s" % kojo.current_speaker.name_for(game.player()))
-##     return null
-## [/codeblock]
-## [param extras]: 调用者临时数据；口上执行期间放在 [code]KojoSystem.current_extras[/code]
-## （深拷贝，结束后清空）。口上函数里从系统 pull：
-## [code]EraApp.kojo_system.current_speaker[/code]。
-## [br][br]
-## 调度体在 [KojoSystem]（QFramework System 层，注册名 [code]KojoSystem[/code]）；
-## 这里只做薄门面转调，行为与警告文案不变。协程：调用点必须 [code]await[/code]。
-func kojo(speaker: Character, event_name: StringName, extras: Dictionary = {}) -> Variant:
-	return await EraApp.kojo_system.play(speaker, event_name, extras)
-
-
 ## 当前屏幕行数（校验场景用）。
 func row_count() -> int:
 	return _screen.row_count()

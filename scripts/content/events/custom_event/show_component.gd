@@ -6,7 +6,7 @@ extends EraEvent
 ## 枚举值会尽量显示成英文名（如 DISGUST / NORMAL / BUDDING / AROUSED）。
 ## [br][br]
 ## [b]EasyEvent 联动（S4）[/b]：与 [CharacterPanel] 同一套生命周期——进入时订阅
-## [code]GameModel.game_changed[/code] 只**标脏**（本屏是单屏，渲染时消费一次），
+## 类型化事件（[code]day_changed[/code] 等）只**标脏**（本屏是单屏，渲染时消费一次），
 ## 挂起等键期间的外部变更不重入渲染；返回 DayStart 前注销订阅。
 
 

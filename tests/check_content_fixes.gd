@@ -4,14 +4,14 @@ extends Node
 ## 覆盖四件事：
 ## 1. 女儿口上 _caress 在主角为 null 时不崩、不引用对方称呼，且零食行是“有吃不完”；
 ## 2. 父亲原型没有手存的 sexy_level（与全新组件的默认值一致），且 is_prototype = true；
-## 3. CharacterSetup.ensure 不改已有书的 protagonist_id（新建书才设默认）；
+## 3. CharacterUtility.ensure 不改已有书的 protagonist_id（新建书才设默认）；
 ## 4. 天赋清单单源：组件里是唯一清单（5 个、顺序固定），天赋选择事件的编号与它一致。
 ## 5. Phase B：day_start 的天数标题读 GameModel.day（不硬编码“第 1 天”）。
-## 6. Phase B：装配收敛——new_game 经 Era.set_character_book 装配且年龄走 set_value，
-##    其余 4 个事件不再直写角色表或自带 ensure 装配行（统一走 GameModel）。
+## 6. QF 教条：new_game 经 StartNewGameCommand 装配、角色名/年龄走 Command，
+##    其余事件不直写角色表；旧门面（Era.set_character_book 等）与兼容壳清零。
 ## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
 ##
-## caress 口上里有等键的 print_wait：_ready 直接 await Era.kojo，由逐帧泵键的
+## caress 口上里有等键的 print_wait：_ready 直接 await PlayKojoCommand，由逐帧泵键的
 ## _pump_tick 推进；若口上中途崩溃（主角为 null 的旧 bug），await 永远不回来，
 ## 泵键帧数超限后由 _pump_tick 判 FAIL 收尾。
 ##
@@ -47,11 +47,11 @@ func _ready() -> void:
 	book.protagonist_id = &"nobody"
 	var daughter := DAUGHTER_PROTO.spawn(&"daughter")
 	book.add(daughter)
-	Era.set_character_book(book)
+	EraApp.game_model.set_character_book(book)
 	Era.clear()
 
 	get_tree().process_frame.connect(_pump_tick)
-	await Era.kojo(daughter, &"caress")
+	await EraApp.send_command(PlayKojoCommand.new(daughter, &"caress"))
 	_caress_finished = true
 	_disconnect_pump()
 
@@ -83,18 +83,18 @@ func _ready() -> void:
 	# 3) ensure：已存在的书不碰 protagonist_id；新建书才设默认
 	var rebound := CharacterBook.new()
 	rebound.protagonist_id = &"daughter"  # 模拟主角换绑
-	var returned := CharacterSetup.ensure(rebound)
+	var returned := (EraApp.get_utility(CharacterUtility.NAME) as CharacterUtility).ensure(rebound)
 	if returned != rebound:
 		_failures.append("ensure 应返回同一本书")
 	if rebound.protagonist_id != &"daughter":
 		_failures.append("ensure 不该把已有书的 protagonist_id 打回 player，实际 %s" % str(rebound.protagonist_id))
-	var again := CharacterSetup.ensure(rebound)
+	var again := (EraApp.get_utility(CharacterUtility.NAME) as CharacterUtility).ensure(rebound)
 	if again.protagonist_id != &"daughter":
 		_failures.append("ensure 二次调用仍不该改 protagonist_id，实际 %s" % str(again.protagonist_id))
 	for id in [&"player", &"daughter", &"maid"]:
 		if rebound.find(id) == null:
 			_failures.append("ensure 后角色表里应有 %s" % str(id))
-	var fresh_book := CharacterSetup.ensure(null)
+	var fresh_book := (EraApp.get_utility(CharacterUtility.NAME) as CharacterUtility).ensure(null)
 	if fresh_book.protagonist_id != &"player":
 		_failures.append("新建书的 protagonist_id 应为 player，实际 %s" % str(fresh_book.protagonist_id))
 
@@ -119,7 +119,7 @@ func _ready() -> void:
 				_failures.append("talent_select.gd 不该再自带 TALENTS 清单（应引用 TalentListComponent.TALENT_RESOURCES）")
 
 	# 5) Phase B：day_start 的天数标题读 GameModel.day（事件只读，不推进天数）
-	Era.set_character_book(CharacterSetup.ensure(null))
+	EraApp.game_model.set_character_book((EraApp.get_utility(CharacterUtility.NAME) as CharacterUtility).ensure(null))
 	var game := EraApp.get_model(GameModel.NAME) as GameModel
 	game.set_day(3)
 	Era.clear()
@@ -135,25 +135,25 @@ func _ready() -> void:
 	if not day_texts.has("第 3 天"):
 		_failures.append("day_start 应按 GameModel.day 显示“第 3 天”，实际 %s" % str(day_texts))
 
-	# 6) Phase B：装配收敛到 new_game 一处；内容统一从 EraAppArchitecture 的 Model 取数
+	# 6) QF 教条：new_game 经 StartNewGameCommand 装配；角色写走 Command；旧门面/兼容壳清零
 	var new_game_source := FileAccess.get_file_as_string(NEW_GAME_PATH)
-	if not new_game_source.contains('EraApp.game_model'):
-		_failures.append("new_game 应经 EraApp.game_model 取游戏状态")
-	if not new_game_source.contains('(EraApp.get_utility(CharacterUtility.NAME) as CharacterUtility).ensure(game.character_book)'):
-		_failures.append("new_game 应经 CharacterUtility 装配（EraApp.get_utility(CharacterUtility.NAME)）")
-	if new_game_source.contains("age_component.value = age"):
-		_failures.append("new_game 的年龄写回应走 age_component.set_value(age)，不该裸赋值")
+	if not new_game_source.contains('StartNewGameCommand.new()'):
+		_failures.append("new_game 应经 StartNewGameCommand 装配角色")
+	if not new_game_source.contains('SetCharacterNameCommand.new(&"daughter", display_name)'):
+		_failures.append("new_game 应经 SetCharacterNameCommand 写角色名")
+	if not new_game_source.contains('SetCharacterAgeCommand.new(&"daughter", age)'):
+		_failures.append("new_game 应经 SetCharacterAgeCommand 写年龄")
 	var banned_tokens := [
 		"EventContext", "KojoContext", "context.",
 		"Era" + ".state", "Era" + ".target", "Era" + ".set_target", "Era" + ".character(",
+		"Era" + ".kojo", "Era" + ".set_character_book",
+		"SaveManager", "CharacterSetup", "game_changed",
 	]
-	for source_path in [DAY_START_PATH, PANEL_PATH, SHOW_PATH, TALENT_PATH]:
+	for source_path in [DAY_START_PATH, PANEL_PATH, SHOW_PATH, TALENT_PATH, NEW_GAME_PATH]:
 		var event_source := FileAccess.get_file_as_string(source_path)
 		for token in banned_tokens:
 			if event_source.contains(token):
 				_failures.append("%s 不该再出现旧接口：%s" % [source_path, token])
-		if event_source.contains("CharacterSetup.ensure"):
-			_failures.append("%s 不该再自带 ensure 装配行（信任 new_game 已装配）" % source_path)
 	# 调试事件也必须跟新签名：裸 context 标识符会直接编译失败（reviewer Critical #1）
 	var character_test_source := FileAccess.get_file_as_string(CHARACTER_TEST_PATH)
 	if character_test_source.contains("context"):

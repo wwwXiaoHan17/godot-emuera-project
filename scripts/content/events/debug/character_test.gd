@@ -9,7 +9,7 @@ func run() -> GDScript:
 	var game := EraApp.game_model as GameModel
 	
 
-	#Era.set_character_book(CharacterSetup.ensure(game.character_book))
+	# 旧写法已删除：角色表装配走 StartNewGameCommand。
 	
 	# 由于Godot的直接“=”其实是浅Copy。
 	var character_book: CharacterBook = game.character_book if game.character_book != null else CharacterBook.new()
@@ -18,7 +18,7 @@ func run() -> GDScript:
 	if character_book.find(&"maid") == null:
 		character_book.add(MAID_PROTO.spawn(&"maid"))
 	
-	Era.set_character_book(character_book)
+	await EraApp.send_command(SetCharacterBookCommand.new(character_book))
 
 	
 	
@@ -33,9 +33,9 @@ func run() -> GDScript:
 		
 		match await Era.input():
 			0:
-				life.hurt(10)
+				await EraApp.send_command(HurtCharacterCommand.new(&"maid", 10))
 			1:
-				life.heal(10)
+				await EraApp.send_command(HealCharacterCommand.new(&"maid", 10))
 		Era.print(character.callname + "的生命值为：" + str(life.value))
 		if life.value > 50:
 			Era.print(character.callname + "非常健康")

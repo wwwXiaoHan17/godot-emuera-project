@@ -5,7 +5,7 @@ extends EraEvent
 ## 按钮直接调用组件方法，打印“现在”后按键重画，能直观看到组件数据变化。
 ## 面板内部用 while 保留局部变量循环；离开面板时才返回 DayStart。
 ## [br][br]
-## [b]EasyEvent 联动（S4）[/b]：进入面板时订阅 [code]GameModel.game_changed[/code]，
+## [b]EasyEvent 联动（S4）[/b]：进入面板时订阅 GameModel 的类型化事件（day_changed 等），
 ## 回调只**标脏**（记录最近变更 kind 与次数），绝不在挂起的 [code]await[/code] 里
 ## 重入渲染；渲染循环开头消费脏标记，把外部模型变更显示成「外部变更」一行。
 ## 退出面板（返回 DayStart 前）注销订阅。
@@ -98,13 +98,13 @@ func run() -> GDScript:
 			char_un.un_register()
 			return load(DayStartPath) as GDScript
 		if picked == 0 and life != null:
-			life.hurt(10)
+			await EraApp.send_command(HurtCharacterCommand.new(&"daughter", 10))
 		elif picked == 1 and stamina != null:
-			stamina.spend(10)
+			await EraApp.send_command(SpendStaminaCommand.new(&"daughter", 10))
 		elif picked == 2 and energy != null:
-			energy.spend(10)
+			await EraApp.send_command(SpendEnergyCommand.new(&"daughter", 10))
 		elif picked == 3 and relations != null:
-			relations.add_relation(&"player", 10)
+			await EraApp.send_command(ChangeRelationCommand.new(&"daughter", &"player", 10))
 
 		Era.print("现在：生命 %s　体力 %s　精力 %s　好感 %d" % [
 			str(life.value) if life != null else "—",

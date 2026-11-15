@@ -61,7 +61,7 @@ func _ready() -> void:
 	you.display_name = "你"
 	you.callname = "你"
 	book.add(you)
-	Era.set_character_book(book)
+	EraApp.game_model.set_character_book(book)
 
 	# 1) 重启：局部计数两次都是 1，生命值从 100 保留为 90
 	Era.start(RestartEvent)

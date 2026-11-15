@@ -8,9 +8,8 @@ const TalentSelect := preload("res://scripts/content/events/custom_event/select_
 
 
 func run() -> GDScript:
-	# 先装配角色：页面输入需要女儿已有的名字/年龄。
-	var game := EraApp.game_model as GameModel
-	Era.set_character_book((EraApp.get_utility(CharacterUtility.NAME) as CharacterUtility).ensure(game.character_book))
+	# 先装配角色：StartNewGameCommand 负责 ensure 角色表 + 挂到 Model。
+	await EraApp.send_command(StartNewGameCommand.new())
 	Era.clear()
 	Era.print("先创建你的角色。")
 	Era.print_gap()
@@ -25,12 +24,11 @@ func run() -> GDScript:
 	var display_name := str(data.get("display_name", ""))
 	var age := int(data.get("age", 18))
 
-	if daughter != null:
-		daughter.display_name = display_name
-		if age_component != null:
-			age_component.set_value(age)
-		else:
-			push_warning("new_game：女儿没有 AgeComponent，年龄没有写回")
+	await EraApp.send_command(SetCharacterNameCommand.new(&"daughter", display_name))
+	if age_component != null:
+		await EraApp.send_command(SetCharacterAgeCommand.new(&"daughter", age))
+	else:
+		push_warning("new_game：女儿没有 AgeComponent，年龄没有写回")
 
 	Era.print("角色已经建好：%s（%d 岁）" % [display_name, age])
 	Era.print("接下来选天赋。", Era.Style.DIM)

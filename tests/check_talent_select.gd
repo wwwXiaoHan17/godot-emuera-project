@@ -13,7 +13,7 @@ func _ready() -> void:
 
 	# Phase B 起事件自身不再 ensure 装配（收敛到 new_game 一处），测试自带装配。
 	var game := EraApp.get_model(GameModel.NAME) as GameModel
-	Era.set_character_book(CharacterSetup.ensure(game.character_book))
+	EraApp.game_model.set_character_book((EraApp.get_utility(CharacterUtility.NAME) as CharacterUtility).ensure(game.character_book))
 	Era.start(TALENT_SELECT)
 	var guard := 0
 	while Era.row_count() < 5 and guard < 120:

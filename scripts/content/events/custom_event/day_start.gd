@@ -24,7 +24,7 @@ const MENU_W := 400
 
 func run() -> GDScript:
 	var game := EraApp.game_model as GameModel
-	# 角色表由 new_game 统一装配（Era.set_character_book）；这里只取人。
+	# 角色表由 new_game 经 StartNewGameCommand 统一装配；这里只取人。
 	var daughter := EraApp.game_model.find_character(&"daughter")
 	if daughter == null:
 		Era.clear()

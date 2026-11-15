@@ -4,7 +4,7 @@ extends Node
 ## 覆盖：GameModel 状态真源 + to_snapshot 快照 + set_character_book、player/find_character/current_target、
 ## 口上会话态（KojoSystem.current_speaker/current_extras）与 TARGET 联动恢复、
 ## GameSnapshot day/flags、CharacterBook 信号与存档字典、
-## SaveManager JSON 存档（往返/版本门禁/宽容读取）、CharaCsvLoader 三样例、
+## SaveUtility JSON 存档（往返/版本门禁/宽容读取）、CharaCsvLoader 三样例、
 ## FlagTableComponent 行为与信号。
 ## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
 
@@ -86,9 +86,9 @@ func _ready() -> void:
 	book.add(player)
 	book.add(daughter)
 	book.add(maid)
-	Era.set_character_book(book)
+	EraApp.game_model.set_character_book(book)
 	if game.character_book != book:
-		failures.append("Era.set_character_book 应替换 GameModel.character_book")
+		failures.append("角色簿应替换 GameModel.character_book")
 	if game.find_character(&"daughter") != daughter:
 		failures.append("game.find_character 应能查到女儿")
 
@@ -119,7 +119,7 @@ func _ready() -> void:
 	# ---------- 4) kojo：会话态 + TARGET 联动（结束后全恢复） ----------
 	var kojo := EraApp.kojo_system
 	game.set_target(maid)
-	var probe_result: Variant = await Era.kojo(daughter, &"probe", {"k": 1})
+	var probe_result: Variant = await EraApp.send_command(PlayKojoCommand.new(daughter, &"probe", {"k": 1}))
 	if probe_result != "probe-ok":
 		failures.append("kojo 探针应返回 probe-ok，实际 %s" % str(probe_result))
 	if probe_book.speaker_at_call != daughter:
@@ -277,17 +277,18 @@ func _ready() -> void:
 		if restored_book.protagonist_id != &"roundtrip":
 			failures.append("往返后主角 id 不对：%s" % str(restored_book.protagonist_id))
 
-	# ---------- 9) SaveManager：往返 / 版本门禁 / 宽容读取 ----------
+	# ---------- 9) SaveUtility：往返 / 版本门禁 / 宽容读取 ----------
+	var save_util := EraApp.get_utility(SaveUtility.NAME) as SaveUtility
 	var slot_state := GameSnapshot.new()
 	slot_state.day = 12
 	slot_state.flags[&"gold"] = 3
 	slot_state.character_book = save_book
-	var save_result := SaveManager.save_to(91, slot_state)
+	var save_result := save_util.save_snapshot(91, slot_state)
 	if not bool(save_result.get("ok", false)):
 		failures.append("save_to 应成功：%s" % str(save_result))
 	elif not FileAccess.file_exists("user://save_slot91.json"):
 		failures.append("save_to 应写出 user://save_slot91.json")
-	var load_result := SaveManager.load_from(91)
+	var load_result := save_util.load_snapshot(91)
 	if not bool(load_result.get("ok", false)):
 		failures.append("load_from 往返应成功：%s" % str(load_result.get("error", "")))
 	else:
@@ -303,14 +304,14 @@ func _ready() -> void:
 			failures.append("往返后主角不对")
 	# 版本门禁：旧版本与缺版本号都拒载
 	_write_slot(92, JSON.stringify({"save_version": 0, "min_supported": 1, "day": 3}))
-	var gate_result := SaveManager.load_from(92)
+	var gate_result := save_util.load_snapshot(92)
 	if bool(gate_result.get("ok", true)) or String(gate_result.get("error", "")).is_empty():
 		failures.append("版本过旧应拒载并返回错误文案，实际 %s" % str(gate_result))
 	_write_slot(92, JSON.stringify({"min_supported": 1, "day": 3}))
-	gate_result = SaveManager.load_from(92)
+	gate_result = save_util.load_snapshot(92)
 	if bool(gate_result.get("ok", true)):
 		failures.append("缺 save_version 应视为过旧拒载")
-	var missing_result := SaveManager.load_from(95)
+	var missing_result := save_util.load_snapshot(95)
 	if bool(missing_result.get("ok", true)) or String(missing_result.get("error", "")).is_empty():
 		failures.append("读不存在的槽位应返回 ok=false")
 	# 宽容读取：未知键汇总警告、未知组件跳过、坏字段忽略、缺失补默认
@@ -329,7 +330,7 @@ func _ready() -> void:
 		], "protagonist_id": "t1"},
 	}
 	_write_slot(93, JSON.stringify(tolerant_payload))
-	var tolerant_result := SaveManager.load_from(93)
+	var tolerant_result := save_util.load_snapshot(93)
 	if not bool(tolerant_result.get("ok", false)):
 		failures.append("宽容读取应成功：%s" % str(tolerant_result.get("error", "")))
 	else:
@@ -345,7 +346,7 @@ func _ready() -> void:
 		if t_life == null or t_life.value != 55:
 			failures.append("JSON 整数被解析为 float 后仍应还原为 55，实际 %s" % str(t_life.value if t_life else "无组件"))
 	_write_slot(94, JSON.stringify({"save_version": 1, "min_supported": 1}))
-	var minimal_result := SaveManager.load_from(94)
+	var minimal_result := save_util.load_snapshot(94)
 	if not bool(minimal_result.get("ok", false)):
 		failures.append("最小存档应宽容读取成功")
 	else:

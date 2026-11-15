@@ -18,7 +18,7 @@ func _ready() -> void:
 	book.add(player)
 	book.add(daughter)
 	book.protagonist_id = &"player"
-	Era.set_character_book(book)
+	EraApp.game_model.set_character_book(book)
 
 	var kojo_component := daughter.get_component(KojoComponent) as KojoComponent
 	var daughter_relations := daughter.get_component(RelationComponent) as RelationComponent
@@ -29,7 +29,7 @@ func _ready() -> void:
 	else:
 		# 1) 好感 20 的morning：问候 + 随机，无条件台词
 		Era.clear()
-		await Era.kojo(daughter, &"morning", {"partner": player})
+		await EraApp.send_command(PlayKojoCommand.new(daughter, &"morning", {"partner": player}))
 		var morning := _row_texts()
 		if morning.size() != 2:
 			failures.append("好感 20 的morning应有 2 行，实际 %s" % str(morning))
@@ -42,7 +42,7 @@ func _ready() -> void:
 		# 2) 好感 50：多一行条件台词
 		daughter_relations.set_relation_to(&"player", 50)
 		Era.clear()
-		await Era.kojo(daughter, &"morning")
+		await EraApp.send_command(PlayKojoCommand.new(daughter, &"morning"))
 		var morning_high := _row_texts()
 		if morning_high.size() != 3:
 			failures.append("好感 50 的morning应有 3 行，实际 %s" % str(morning_high))
@@ -51,7 +51,7 @@ func _ready() -> void:
 
 		# 3) “调教后”好感 50：走真分支
 		Era.clear()
-		await Era.kojo(daughter, &"after_training")
+		await EraApp.send_command(PlayKojoCommand.new(daughter, &"after_training"))
 		var after_high := _row_texts()
 		if after_high.size() != 2 or after_high[1] != "……嗯，最喜欢你了。":
 			failures.append("“调教后”真分支不对：%s" % str(after_high))
@@ -59,14 +59,14 @@ func _ready() -> void:
 		# 4) “调教后”好感 20：走假分支
 		daughter_relations.set_relation_to(&"player", 20)
 		Era.clear()
-		await Era.kojo(daughter, &"after_training")
+		await EraApp.send_command(PlayKojoCommand.new(daughter, &"after_training"))
 		var after_low := _row_texts()
 		if after_low.size() != 2 or after_low[1] != "……别碰我。":
 			failures.append("“调教后”假分支不对：%s" % str(after_low))
 
 		# 5) 缺少事件：返回 null，且不打印
 		Era.clear()
-		var missing: Variant = await Era.kojo(daughter, &"missing")
+		var missing: Variant = await EraApp.send_command(PlayKojoCommand.new(daughter, &"missing"))
 		if missing != null or Era.row_count() != 0:
 			failures.append("缺少事件时应返回 null 且不打印，实际 result=%s rows=%d" % [
 				str(missing), Era.row_count()
@@ -74,7 +74,7 @@ func _ready() -> void:
 
 		# 6) sync 口上：只打印、不等待
 		Era.clear()
-		var daily: Variant = await Era.kojo(daughter, &"daily", {"partner": player})
+		var daily: Variant = await EraApp.send_command(PlayKojoCommand.new(daughter, &"daily", {"partner": player}))
 		var daily_texts := _row_texts()
 		if daily != null or daily_texts.size() != 1 or daily_texts[0] != "（你 今天也很有精神。）":
 			failures.append("sync 口上不对：result=%s lines=%s" % [str(daily), str(daily_texts)])
@@ -89,7 +89,7 @@ func _ready() -> void:
 	var bare := Character.new()
 	bare.id = &"stranger"
 	Era.clear()
-	var bare_result: Variant = await Era.kojo(bare, &"morning")
+	var bare_result: Variant = await EraApp.send_command(PlayKojoCommand.new(bare, &"morning"))
 	if bare_result != null or Era.row_count() != 0:
 		failures.append("没有口上组件的角色不应输出")
 
@@ -107,7 +107,7 @@ func _ready() -> void:
 		"player": "恶意 player",
 		"other": 42,
 	}
-	var probe_result: Variant = await Era.kojo(probe_character, &"probe", extras)
+	var probe_result: Variant = await EraApp.send_command(PlayKojoCommand.new(probe_character, &"probe", extras))
 	if probe_book.speaker_at_call != probe_character:
 		failures.append("口上执行期间 KojoSystem.current_speaker 应为 probe 角色")
 	if probe_book.player_at_call != player:
