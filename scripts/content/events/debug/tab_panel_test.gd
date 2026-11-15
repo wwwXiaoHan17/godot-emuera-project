@@ -9,7 +9,7 @@ extends EraEvent
 ## 隐藏页签里的按钮不参与这一轮 input（切过去之后才参与）。
 ## 返回值仍是 get_script()：等键结束后本事件重跑（Era.clear() 后重画一屏），循环语义与旧版一致。
 
-func run(_context: EventContext) -> GDScript:
+func run() -> GDScript:
 	Era.clear()
 	await Era.screen(
 		Era.tabs(20).child(

@@ -5,7 +5,7 @@ const PLAYER_PROTO := preload("res://scripts/content/characters/prototypes/玩�
 const DAUGHTER_PROTO := preload("res://scripts/content/characters/prototypes/女儿.tres")
 
 
-func run(context: EventContext) -> GDScript:
+func run() -> GDScript:
 	var player := PLAYER_PROTO.spawn(&"player")
 	var daughter := DAUGHTER_PROTO.spawn(&"daughter")
 	var book := CharacterBook.new()

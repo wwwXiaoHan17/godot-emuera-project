@@ -12,7 +12,7 @@ func _ready() -> void:
 	var failures: Array[String] = []
 
 	# Phase B 起事件自身不再 ensure 装配（收敛到 new_game 一处），测试自带装配。
-	var game := EraArch.instance.get_model("Game") as GameModel
+	var game := EraArchitecture.instance.get_model(GameModel.NAME) as GameModel
 	Era.set_character_book(CharacterSetup.ensure(game.character_book))
 	Era.start(TALENT_SELECT)
 	var guard := 0

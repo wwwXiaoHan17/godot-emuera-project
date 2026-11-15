@@ -18,7 +18,7 @@ const Demo := preload("res://scripts/content/events/custom_event/demo.gd")
 var _grid: Variant = null
 
 
-func run(context: EventContext) -> GDScript:
+func run() -> GDScript:
 	# 角色表由 new_game 统一装配；这里直接画天赋格子。
 	Era.clear()
 	Era.print_rule()
@@ -53,7 +53,7 @@ func run(context: EventContext) -> GDScript:
 				talents.append(talent.talent_name)
 				names.append(str(talent.display_name))
 
-			var daughter := context.character(&"daughter")
+			var daughter := EraArchitecture.instance.game_model.find_character(&"daughter")
 			if daughter != null:
 				var talent_component := daughter.get_component(TalentListComponent) as TalentListComponent
 				if talent_component != null:

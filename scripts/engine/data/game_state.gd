@@ -8,7 +8,7 @@ extends Resource
 ## （JSON schema 不变，[SaveManager] 存档口径不受影响）。
 ## 角色自己的数据在 [Character] 的组件里；事件里拿人用入参 context：
 ## [codeblock]
-## var 女儿 := context.character(&"daughter")
+## var 女儿 := EraArchitecture.instance.game_model.find_character(&"daughter")
 ## var 生命 := 女儿.get_component(LifeComponent) as LifeComponent
 ## 生命.hurt(10)
 ## [/codeblock]
@@ -22,7 +22,7 @@ extends Resource
 ## 全局非角色变量容器（对标 Emuera 的 FLAG）：键为英文变量名，值为整数，随存档往返。
 ## 角色侧标记用 [FlagTableComponent]，不放在这里。
 ## [codeblock]
-## var game := context.model(GameModel.NAME) as GameModel
+## var game := EraArchitecture.instance.game_model as GameModel
 ## game.set_flag(&"gold", 100)
 ## [/codeblock]
 @export var flags: Dictionary[StringName, int] = {}

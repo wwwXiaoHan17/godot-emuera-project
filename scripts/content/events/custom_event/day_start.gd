@@ -22,10 +22,10 @@ const MENU_X := 435
 const MENU_W := 400
 
 
-func run(context: EventContext) -> GDScript:
-	var game := context.model(GameModel.NAME) as GameModel
+func run() -> GDScript:
+	var game := EraArchitecture.instance.game_model as GameModel
 	# 角色表由 new_game 统一装配（Era.set_character_book）；这里只取人。
-	var daughter := context.character(&"daughter")
+	var daughter := EraArchitecture.instance.game_model.find_character(&"daughter")
 	if daughter == null:
 		Era.clear()
 		Era.print("找不到女儿角色。", Era.Style.DANGER)

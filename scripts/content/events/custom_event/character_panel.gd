@@ -13,16 +13,16 @@ extends EraEvent
 const DayStartPath := "res://scripts/content/events/custom_event/day_start.gd"
 
 
-func run(context: EventContext) -> GDScript:
+func run() -> GDScript:
 	# 角色表由 new_game 统一装配；这里只取人。
-	var daughter := context.character(&"daughter")
+	var daughter := EraArchitecture.instance.game_model.find_character(&"daughter")
 	if daughter == null:
 		Era.clear()
 		Era.print("找不到女儿角色。", Era.Style.DANGER)
 		await Era.wait_key()
 		return null
 
-	var game := context.model(GameModel.NAME) as GameModel
+	var game := EraArchitecture.instance.game_model as GameModel
 	var life := daughter.get_component(LifeComponent) as LifeComponent
 	var stamina := daughter.get_component(StaminaComponent) as StaminaComponent
 	var energy := daughter.get_component(EnergyComponent) as EnergyComponent

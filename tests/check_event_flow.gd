@@ -2,18 +2,20 @@ extends Node
 ## CheckEventFlow, 校验两种事件语义
 ##
 ## - 重启：return get_script() 会新建事件实例，局部变量重置，GameModel/角色数据保留；
-## - 局部循环：while 保留同一事件实例，局部变量继续累加。
+## - 局部循环：while 保留同一事件实例，局部变量继续累加；
+## - player 实时：GameModel.player() 跟随 protagonist_id，同一事件 await 之后再换绑会立刻读到新值。
 ## 用真实 Era.input() 驱动，不直接调用 run()。
 ## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
 
 class RestartEvent extends EraEvent:
-	func run(context: EventContext) -> GDScript:
+	func run() -> GDScript:
 		var local_count := 0
 		local_count += 1
 		Era.clear()
 		Era.print("restart_local=%d" % local_count)
-		Era.print("ctx_player=%s" % context.player.id)
-		var daughter := context.character(&"daughter")
+		var game := EraArchitecture.instance.game_model
+		Era.print("ctx_player=%s" % game.player().id)
+		var daughter := game.find_character(&"daughter")
 		var life := daughter.get_component(LifeComponent) as LifeComponent
 		var second_visit := life != null and life.value == 90
 		if not second_visit and life != null:
@@ -27,14 +29,15 @@ class RestartEvent extends EraEvent:
 
 
 class LoopEvent extends EraEvent:
-	func run(context: EventContext) -> GDScript:
+	func run() -> GDScript:
 		var local_count := 0
 		while true:
 			local_count += 1
 			Era.clear()
 			Era.print("loop_local=%d" % local_count)
-			Era.print("loop_player=%s" % context.player.id)
-			Era.print("ctx_char=%s" % context.character(&"daughter").id)
+			var game := EraArchitecture.instance.game_model
+			Era.print("loop_player=%s" % game.player().id)
+			Era.print("ctx_char=%s" % game.find_character(&"daughter").id)
 			if local_count >= 2:
 				return null
 			Era.print_button("继续", 0)
@@ -52,7 +55,7 @@ func _ready() -> void:
 	var book := CharacterBook.new()
 	book.add(daughter)
 	book.protagonist_id = &"daughter"
-	# 第二个角色：LoopEvent 启动前把主角改绑到它，验证引擎每事件重新打包 context
+	# 第二个角色：LoopEvent 启动前把主角改绑到它，验证 player() 实时读 Model
 	var you := Character.new()
 	you.id = &"player"
 	you.display_name = "你"
@@ -67,7 +70,7 @@ func _ready() -> void:
 	if first.size() != 3 or first[0] != "restart_local=1":
 		failures.append("重启第一次应打印 restart_local=1，实际 %s" % str(first))
 	if not first.has("ctx_player=daughter"):
-		failures.append("重启第一次 context 主角应为 daughter，实际 %s" % str(first))
+		failures.append("重启第一次 player() 应为 daughter，实际 %s" % str(first))
 	Era._choose(0)
 	await _wait_rows(3, 120)
 	await get_tree().process_frame
@@ -75,34 +78,36 @@ func _ready() -> void:
 	if second.size() != 3 or second[0] != "restart_local=1":
 		failures.append("重启后局部计数应重置为 1，实际 %s" % str(second))
 	if not second.has("ctx_player=daughter"):
-		failures.append("重启后 context 主角仍应为 daughter，实际 %s" % str(second))
+		failures.append("重启后 player() 仍应为 daughter，实际 %s" % str(second))
 	if daughter.get_component(LifeComponent) == null or (daughter.get_component(LifeComponent) as LifeComponent).value != 90:
 		failures.append("重启应保留生命值 90")
 	if not second.has("life=90"):
 		failures.append("重启后生命行应为 life=90，实际 %s" % str(second))
 
 	# 2) 局部循环：同一实例，计数从 1 累加到 2
-	# 启动前改绑主角：引擎若真的每事件重新打包 context，LoopEvent 读到的应是 player
-	book.protagonist_id = &"player"
+	# 启动前改绑主角：player() 实时读 Model，LoopEvent 第一次读到的应是 player
+	EraArchitecture.instance.game_model.set_protagonist(&"player")
 	Era.start(LoopEvent)
 	await _wait_rows(3, 120)
 	var loop_first := _row_texts()
 	if loop_first.size() != 3 or loop_first[0] != "loop_local=1":
 		failures.append("循环第一次应打印 loop_local=1，实际 %s" % str(loop_first))
 	if not loop_first.has("loop_player=player"):
-		failures.append("循环第一次 context 主角应为改绑后的 player，实际 %s" % str(loop_first))
+		failures.append("循环第一次 player() 应为改绑后的 player，实际 %s" % str(loop_first))
 	if not loop_first.has("ctx_char=daughter"):
-		failures.append("循环第一次 context 应能按 id 查到 daughter，实际 %s" % str(loop_first))
+		failures.append("循环第一次应能按 id 查到 daughter，实际 %s" % str(loop_first))
+	# 同一事件实例里再换绑：await input 后第二次读取 player() 应拿到新值（旧快照语义已删除）
+	EraArchitecture.instance.game_model.set_protagonist(&"daughter")
 	Era._choose(0)
 	await _wait_rows(3, 120)
 	await get_tree().process_frame
 	var loop_second := _row_texts()
 	if loop_second.size() != 3 or loop_second[0] != "loop_local=2":
 		failures.append("循环应保留局部变量累加到 2，实际 %s" % str(loop_second))
-	if not loop_second.has("loop_player=player"):
-		failures.append("循环第二次 context 主角应为 player，实际 %s" % str(loop_second))
+	if not loop_second.has("loop_player=daughter"):
+		failures.append("循环第二次 player() 应实时读到换绑后的 daughter，实际 %s" % str(loop_second))
 	if not loop_second.has("ctx_char=daughter"):
-		failures.append("循环第二次 context 应能按 id 查到 daughter，实际 %s" % str(loop_second))
+		failures.append("循环第二次应能按 id 查到 daughter，实际 %s" % str(loop_second))
 
 	if failures.is_empty():
 		print("CHECK OK")

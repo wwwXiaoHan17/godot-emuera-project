@@ -1,6 +1,6 @@
 # EVENT_CODING_RULE.md
 
-该文件的作用是约束Agent和User要时刻牢记：编写GodotEmueraProject的EraEvent事件时，需要注意给GDScript命名的规则，以及 Era 的叙事流/链式结构写法。
+该文件的作用是约束Agent和User要时刻牢记：编写GodotEmueraProject的EraEvent事件时，需要注意给GDScript命名的规则、从 QFramework 层取数的规则，以及 Era 的叙事流/链式结构写法。
 
 ## 怎么命名？
 
@@ -69,22 +69,55 @@ await Era.wait_key()                                    # 等任意键或鼠标�
 
 叙事流命令没有「当前容器」的概念：它们只往屏幕顶层的行流里追加。想要把文字/按钮放进页签、面板、格子、横排里，换链式叶子（`Era.text/btn/toggle/cell`）。
 
-## 状态与数据：GameModel（状态真源）
+## 事件签名与取数：无参 + 从 QF 层 pull
 
-状态真源是 QFramework 架构层的 `GameModel`（由 `EraArch` 注册，模型名 `"Game"`）；`Era.state` / `context.state` 已移除。
+所有事件统一无参：`func run() -> GDScript:`。需要数据时直接向 QF 层要，不再有上下文参数：
 
 ```GDScript
-var game := context.model("Game") as GameModel   # 事件里读模型
+func run() -> GDScript:
+    var game := EraArchitecture.instance.game_model   # QF Model（数据）
+    var 女儿 := game.find_character(&"daughter")
+    Era.print("第 %d 天" % game.day)
+    return null
+```
+
+## 状态与数据：GameModel（状态真源）
+
+状态真源是 QFramework 架构层的 `GameModel`（由 `EraArchitecture` 注册，注册名 `GameModel.NAME`）；`Era.state` / `context` 这类旧入口已删除。
+
+```GDScript
+var game := EraArchitecture.instance.game_model   # 事件里读模型
 game.day                       # 读字段：day / flags / character_book / protagonist_id
-context.character(&"daughter") # 角色快捷读法（内部走 model 的 character_book）
+game.player()                  # 实时主角：按 protagonist_id 现算（可为 null）
+game.current_target            # 当前交互对象（对标 Emuera 的 TARGET）
+game.find_character(&"daughter") # 按 id 查角色（查无返回 null）
 
 game.set_day(3)                # 写一律走模型方法（会广播 game_changed）
 game.add_day()
 game.set_flag(&"mood", 3)
+game.set_target(谁)            # 设置当前交互对象（广播 kind=target）
+game.set_protagonist(&"daughter") # 改绑主角（写到角色簿真源，模型 protagonist_id 镜像同步）
 game.set_character_book(book)  # 引擎装配/读档整表挂载（Era.set_character_book 转调它）
 ```
 
 存档传快照：`SaveManager.save_to(1, game.to_snapshot())`——`GameState` 只是存档快照载体，不再当运行时状态用。
+
+## 口上与 KojoSystem：无参 + pull
+
+口上函数同样无参；一次口上的会话态（谁在说话、调用者临时数据）在 `KojoSystem` 里，
+执行期间可读、结束后自动恢复：
+
+```GDScript
+func _morning() -> Variant:
+    var kojo := EraArchitecture.instance.kojo_system
+    var game := EraArchitecture.instance.game_model
+    var speaker := kojo.current_speaker     # 本次口上的说话人
+    var player := game.player()             # 听者（主角）
+    Era.print("早上好，%s。" % speaker.name_for(player))
+    return null
+```
+
+口上里取临时数据用 `kojo.current_extras`；称呼统一走 `Character.name_for()`（自带 null 回退 "-"）。
 
 ## 链式结构（名词工厂 + 提交）
 
@@ -212,7 +245,7 @@ await Era.screen(Era.text_wait("顶层单行等键"))
 `#region`/`#endregion` 是注释，不参与缩进与语法，写在括号/数组内部也合法（只影响编辑器折叠）。缩进按树形：外层 marker 与它包住的第一层代码同缩进，每深一层多一个 tab。
 
 ```GDScript
-func run(_context: EventContext) -> GDScript:
+func run() -> GDScript:
 	#region 页签块：tabs(20)
 	await Era.screen(
 		Era.tabs(20).child([
@@ -254,8 +287,8 @@ region 名称写清楚「是什么容器/哪个页签」，不要只写 `#region
 ```GDScript
 extends EraEvent          # 所有内容事件都继承 EraEvent
 
-func run(_context: EventContext) -> GDScript:
-	# 本事件不读上下文，入参按惯例下划线开头；返回 GDScript 表示下一个事件，return 结束接力
+func run() -> GDScript:
+	# 事件无参；返回 GDScript 表示下一个事件，return 结束接力
 	# 使用链式调用完成UI创建
 	await Era.screen([                          # screen 是协程：按序提交下面这个数组，必须 await
 		Era.text("这是我使用Chain-string方式编写的事件"),
@@ -291,4 +324,5 @@ func run(_context: EventContext) -> GDScript:
 5. **层级放错**：`Era.tabs` 只能顶层、`Era.panel` 只能进 `Era.panels()`、`Era.tab` 只能进 `Era.tabs()`，放错会被警告跳过。
 6. **想把叙事按钮塞进容器**：`Era.print_button` 只落顶层；容器里用 `Era.btn`。
 7. **`child()` 后面用 `:=` 接变量**：`child()` 没有静态返回类型，`var b := Era.grid(3).child(...)` 会解析报错；改用普通赋值 `var b = ...`。
-8. **找 `Era.state` / `context.state`**：已移除；读状态用 `context.model("Game")`（或引擎侧 `EraArch.instance.get_model("Game")`），写走 `GameModel` 的方法。
+8. **找 `Era.state` / `context` / `EventContext` / `KojoContext` / `Era.target`**：这些旧入口已删除；事件数据用 `EraArchitecture.instance.game_model`，口上会话态用 `EraArchitecture.instance.kojo_system`，写走 `GameModel` 的方法。
+9. **给 `run()` / 口上函数加参数**：签名已统一为无参；数据一律从 QF 层 pull。

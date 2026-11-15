@@ -27,6 +27,7 @@ const DAY_START_PATH := "res://scripts/content/events/custom_event/day_start.gd"
 const PANEL_PATH := "res://scripts/content/events/custom_event/character_panel.gd"
 const SHOW_PATH := "res://scripts/content/events/custom_event/show_component.gd"
 const TALENT_PATH := "res://scripts/content/events/custom_event/select_talent.gd"
+const CHARACTER_TEST_PATH := "res://scripts/content/events/debug/character_test.gd"
 
 ## 泵键帧数上限：caress 有 3 个 print_wait，120 帧远远够；超了按“崩溃/卡住”算。
 const CARESS_MAX_FRAMES := 120
@@ -119,7 +120,7 @@ func _ready() -> void:
 
 	# 5) Phase B：day_start 的天数标题读 GameModel.day（事件只读，不推进天数）
 	Era.set_character_book(CharacterSetup.ensure(null))
-	var game := EraArch.instance.get_model("Game") as GameModel
+	var game := EraArchitecture.instance.get_model(GameModel.NAME) as GameModel
 	game.set_day(3)
 	Era.clear()
 	Era.start(DAY_START_SCRIPT)
@@ -134,24 +135,29 @@ func _ready() -> void:
 	if not day_texts.has("第 3 天"):
 		_failures.append("day_start 应按 GameModel.day 显示“第 3 天”，实际 %s" % str(day_texts))
 
-	# 6) Phase B：装配收敛到 new_game 一处；其余事件不再直写角色表
+	# 6) Phase B：装配收敛到 new_game 一处；内容统一从 EraArchitecture 的 Model 取数
 	var new_game_source := FileAccess.get_file_as_string(NEW_GAME_PATH)
-	if not new_game_source.contains('(EraArch.instance.get_utility("Character") as CharacterUtility).ensure(game.character_book)'):
-		_failures.append("new_game 应经 CharacterUtility 装配（EraArch.instance.get_utility(\"Character\")）")
-	if not new_game_source.contains('context.model("Game") as GameModel'):
-		_failures.append("new_game 应经 context.model(\"Game\") 取游戏状态")
+	if not new_game_source.contains('EraArchitecture.instance.game_model'):
+		_failures.append("new_game 应经 EraArchitecture.instance.game_model 取游戏状态")
+	if not new_game_source.contains('(EraArchitecture.instance.get_utility(CharacterUtility.NAME) as CharacterUtility).ensure(game.character_book)'):
+		_failures.append("new_game 应经 CharacterUtility 装配（EraArchitecture.instance.get_utility(CharacterUtility.NAME)）")
 	if new_game_source.contains("age_component.value = age"):
 		_failures.append("new_game 的年龄写回应走 age_component.set_value(age)，不该裸赋值")
-	var banned_era_state := "Era" + ".state"
-	var banned_ctx_state := "context" + ".state"
+	var banned_tokens := [
+		"EventContext", "KojoContext", "context.",
+		"Era" + ".state", "Era" + ".target", "Era" + ".set_target", "Era" + ".character(",
+	]
 	for source_path in [DAY_START_PATH, PANEL_PATH, SHOW_PATH, TALENT_PATH]:
 		var event_source := FileAccess.get_file_as_string(source_path)
-		if event_source.contains(banned_era_state):
-			_failures.append("%s 不该再出现 Era 的 state 属性（状态走 context.model 的 GameModel）" % source_path)
-		if event_source.contains(banned_ctx_state):
-			_failures.append("%s 不该再出现 context 的 state 字段（改用 context.model 的 GameModel）" % source_path)
+		for token in banned_tokens:
+			if event_source.contains(token):
+				_failures.append("%s 不该再出现旧接口：%s" % [source_path, token])
 		if event_source.contains("CharacterSetup.ensure"):
 			_failures.append("%s 不该再自带 ensure 装配行（信任 new_game 已装配）" % source_path)
+	# 调试事件也必须跟新签名：裸 context 标识符会直接编译失败（reviewer Critical #1）
+	var character_test_source := FileAccess.get_file_as_string(CHARACTER_TEST_PATH)
+	if character_test_source.contains("context"):
+		_failures.append("character_test.gd 不该残留 context 标识符（run() 已改无参）")
 
 	_finish()
 

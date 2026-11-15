@@ -9,7 +9,7 @@ const DayStart := preload("res://scripts/content/events/custom_event/day_start.g
 const MAP_DEFAULT_COLOR := Color(0.78, 0.78, 0.78)
 
 
-func run(context: EventContext) -> GDScript:
+func run() -> GDScript:
 	Era.clear()
 	Era.print("看地图：点地图上的数字选地点（00~11）。", Era.Style.ACCENT)
 	var map: Variant = Era.print_map(MAP_DATA.ROWS, MAP_DATA.COLORS, MAP_DEFAULT_COLOR)

@@ -1,6 +1,6 @@
 extends EraEvent
 
-func run(_context: EventContext) -> GDScript:
+func run() -> GDScript:
 	# 使用链式调用完成UI创建
 	await Era.screen([
 		Era.text("这是我使用Chain-string方式编写的事件"),

@@ -4,10 +4,10 @@ extends EraEvent
 ## 跑法：F6 打开 tests/demo_character.tscn
 
 
-func run(context: EventContext) -> GDScript:
+func run() -> GDScript:
 	_ensure_characters()
-	var daughter := context.character(&"daughter")
-	var player := context.character(&"player")
+	var daughter := EraArchitecture.instance.game_model.find_character(&"daughter")
+	var player := EraArchitecture.instance.game_model.find_character(&"player")
 	if daughter == null or player == null:
 		Era.print("角色创建失败。")
 		await Era.wait_key()
@@ -61,7 +61,7 @@ func run(context: EventContext) -> GDScript:
 
 ## 第一次跑时建两个角色（以后换成 .tres 原型 + spawn）。
 func _ensure_characters() -> void:
-	var book := (EraArch.instance.get_model("Game") as GameModel).character_book
+	var book := (EraArchitecture.instance.get_model(GameModel.NAME) as GameModel).character_book
 	if book == null:
 		book = CharacterBook.new()
 		Era.set_character_book(book)

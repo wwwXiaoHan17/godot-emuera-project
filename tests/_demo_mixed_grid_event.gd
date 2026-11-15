@@ -18,7 +18,7 @@ var _early_sleep := false
 var _exercise := false
 
 
-func run(context: EventContext) -> GDScript:
+func run() -> GDScript:
 	while true:
 		Era.clear()
 		Era.print("混合格子：文字 + 按钮 + 选择项", Era.Style.DIM)

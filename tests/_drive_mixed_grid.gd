@@ -1,14 +1,14 @@
 extends EraEvent
 ## 校验用事件：混合格子（文字格 + 选择项 + 动作项）→ 写回测试角色的组件。
 
-func run(context: EventContext) -> GDScript:
+func run() -> GDScript:
 	var tester := Character.new()
 	tester.id = &"test_character"
 	var life := LifeComponent.new()
 	var talents := TalentListComponent.new()
 	tester.add_component(life)
 	tester.add_component(talents)
-	(EraArch.instance.get_model("Game") as GameModel).character_book.add(tester)
+	(EraArchitecture.instance.get_model(GameModel.NAME) as GameModel).character_book.add(tester)
 
 	Era.clear()
 	var grid: Variant = Era.show(

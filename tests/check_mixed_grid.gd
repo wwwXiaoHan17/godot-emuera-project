@@ -59,7 +59,7 @@ func _ready() -> void:
 				failures.append("禁用项不该被选中")
 
 			(grid.get_button(9000) as Button).pressed.emit()
-			var tester := (EraArch.instance.get_model("Game") as GameModel).character_book.find(&"test_character")
+			var tester := (EraArchitecture.instance.get_model(GameModel.NAME) as GameModel).character_book.find(&"test_character")
 			var life := tester.get_component(LifeComponent) as LifeComponent if tester != null else null
 			var talents := tester.get_component(TalentListComponent) as TalentListComponent if tester != null else null
 			if life == null or life.value != 9000:

@@ -7,15 +7,15 @@ const CHARACTER_CREATE := preload("res://scripts/content/screens/character_creat
 const TalentSelect := preload("res://scripts/content/events/custom_event/select_talent.gd")
 
 
-func run(context: EventContext) -> GDScript:
+func run() -> GDScript:
 	# 先装配角色：页面输入需要女儿已有的名字/年龄。
-	var game := context.model(GameModel.NAME) as GameModel
+	var game := EraArchitecture.instance.game_model as GameModel
 	Era.set_character_book((EraArchitecture.instance.get_utility(CharacterUtility.NAME) as CharacterUtility).ensure(game.character_book))
 	Era.clear()
 	Era.print("先创建你的角色。")
 	Era.print_gap()
 
-	var daughter := context.character(&"daughter")
+	var daughter := EraArchitecture.instance.game_model.find_character(&"daughter")
 	var age_component := daughter.get_component(AgeComponent) as AgeComponent if daughter != null else null
 	var result: Variant = await Era.show_screen(CHARACTER_CREATE, {
 		"display_name": daughter.display_name if daughter != null else "",

@@ -93,42 +93,39 @@ func _ready() -> void:
 	if bare_result != null or Era.row_count() != 0:
 		failures.append("没有口上组件的角色不应输出")
 
-	# 9) KojoContext 固定字段与 extras：同名 extras 不能覆盖固定字段
+	# 9) KojoSystem 会话态与 extras：口上执行期间可读，结束后全恢复
 	var probe_book: Variant = preload("res://tests/_kojo_context_probe.gd").new()
 	var probe_character := DAUGHTER_PROTO.spawn(&"probe_daughter")
 	var probe_component := KojoComponent.new()
 	probe_component.book = probe_book
 	probe_character.add_component(probe_component)
+	var kojo_system := EraArchitecture.instance.kojo_system
+	var game_model := EraArchitecture.instance.game_model
 	var extras := {
 		"partner": player,
 		"speaker": "恶意 speaker",
 		"player": "恶意 player",
-		"state": "恶意 state",
 		"other": 42,
 	}
 	var probe_result: Variant = await Era.kojo(probe_character, &"probe", extras)
-	var probe_context: KojoContext = probe_book.last_context
-	if probe_context == null:
-		failures.append("probe 没有收到 KojoContext")
-	else:
-		if probe_context.speaker != probe_character:
-			failures.append("KojoContext.speaker 应为 probe 角色")
-		if probe_context.player != player:
-			failures.append("KojoContext.player 应为主角")
-		if probe_context.model("Game") == null or probe_context.model("Game") != EraArch.instance.get_model("Game"):
-			failures.append("KojoContext.model(\"Game\") 应转发到架构层注册的 GameModel")
-		if probe_result != player:
-			failures.append("probe 应返回 extras[partner]，实际 %s" % str(probe_result))
-		if probe_context.extras.get("speaker") != "恶意 speaker":
-			failures.append("extras 里的同名键应原样保留")
-		if probe_context.extras.get("other") != 42:
-			failures.append("extras 额外键应可读取")
-		if not (probe_context is EventContext):
-			failures.append("KojoContext 应继承 EventContext")
-		if probe_context.character(&"player") != player:
-			failures.append("context.character 应能查到主角")
-		if probe_context.character(&"missing") != null:
-			failures.append("查无此人时 character() 应返回 null")
+	if probe_book.speaker_at_call != probe_character:
+		failures.append("口上执行期间 KojoSystem.current_speaker 应为 probe 角色")
+	if probe_book.player_at_call != player:
+		failures.append("口上执行期间 game_model.player() 应为主角")
+	if probe_book.target_at_call != probe_character:
+		failures.append("口上执行期间 game_model.current_target 应等于 speaker")
+	if probe_book.extras_at_call.get("speaker") != "恶意 speaker":
+		failures.append("extras 里的同名键应原样保留")
+	if probe_book.extras_at_call.get("other") != 42:
+		failures.append("extras 额外键应可读取")
+	if probe_result != player:
+		failures.append("probe 应返回 extras[partner]，实际 %s" % str(probe_result))
+	if kojo_system.current_speaker != null:
+		failures.append("口上结束后 current_speaker 应恢复为 null")
+	if not kojo_system.current_extras.is_empty():
+		failures.append("口上结束后 current_extras 应恢复为空")
+	if game_model.current_target != null:
+		failures.append("口上结束后 current_target 应恢复为 null")
 
 	if failures.is_empty():
 		print("CHECK OK")

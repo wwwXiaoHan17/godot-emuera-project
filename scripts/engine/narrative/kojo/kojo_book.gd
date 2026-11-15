@@ -4,24 +4,26 @@ extends Resource
 ##
 ## 口上直接写普通 GDScript：函数里用 [code]Era.print[/code] / [code]if[/code] /
 ## [code]await Era.input()[/code] / [code]pick_random()[/code]，没有额外语法。
-## 书只负责“事件名 → 函数”的注册，引擎按事件名找函数并把上下文传进去。
+## 书只负责“事件名 → 函数”的注册；口上函数无参，会话态从 KojoSystem pull。
 ## [br][br]
 ## 内容脚本写法（[code]extends KojoBook[/code]，重写 [method _build]）：
 ## [codeblock]
 ## func _build() -> void:
 ##     register(&"morning", _morning)
 ##
-## func _morning(context: KojoContext) -> Variant:
-##     Era.print("早上好，%s。" % context.speaker.name_for(context.player))
-##     var relations := context.speaker.get_component(RelationComponent) as RelationComponent
+## func _morning() -> Variant:
+##     var kojo := EraArchitecture.instance.kojo_system
+##     var game := EraArchitecture.instance.game_model
+##     Era.print("早上好，%s。" % kojo.current_speaker.name_for(game.player()))
+##     var relations := kojo.current_speaker.get_component(RelationComponent) as RelationComponent
 ##     if relations != null and relations.relation_to(&"player") >= 30:
 ##         Era.print("今天也要一起加油哦。")
 ##     Era.print(["天气真好。", "要一起出门吗？"].pick_random())
 ##     return null
 ## [/codeblock]
 ## [br][br]
-## 事件函数的 [param context] 由 [method Era.kojo] 填：
-## 固定字段 [code]speaker / player / model()[/code]，临时数据在 [code]extras[/code]。
+## 口上函数无参：说话人 / 临时数据从 [code]EraArchitecture.instance.kojo_system[/code] pull，
+## 玩家与角色数据从 [code]EraArchitecture.instance.game_model[/code] pull。
 
 var events: Dictionary[StringName, Callable] = {}
 
@@ -38,9 +40,11 @@ func _build() -> void:
 ## func _build() -> void:
 ##     register(&"print_hello", _print_hello)
 ## 
-## func _print_hello(context: KojoContext) -> Variant:
-##     Era.print(context.speaker.name_for(context.player))
-##     Era.print(context.player.display_name)
+## func _print_hello() -> Variant:
+##     var kojo := EraArchitecture.instance.kojo_system
+##     var game := EraArchitecture.instance.game_model
+##     Era.print(kojo.current_speaker.name_for(game.player()))
+##     Era.print(game.player().display_name)
 ## [/codeblock]
 func register(event_name: StringName, callable: Callable) -> void:
 	events[event_name] = callable

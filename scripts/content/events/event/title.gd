@@ -27,7 +27,7 @@ const ART_LINES := [
 const RULE_CHAR := "■"
 
 
-func run(context: EventContext) -> GDScript:
+func run() -> GDScript:
 	Era.clear()
 	Era.print_gap(5)
 	Era.print_rule(RULE_CHAR)

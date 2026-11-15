@@ -1,6 +1,6 @@
 extends EraEvent
 
-func run(context: EventContext) -> GDScript:
+func run() -> GDScript:
 	
 	Era.clear()
 	Era.print_rule()

@@ -97,10 +97,12 @@ func to_snapshot() -> GameState:
 
 ## 读档回灌：从快照恢复全部字段（flags 为模型自有副本），
 ## 并广播 [code]{kind: "snapshot"}[/code] 让订阅方整屏刷新。传 [code]null[/code] 忽略。
-## 换书时把 [member character_changed_event] 的订阅重订到新书。
+## 换书时把 [member character_changed_event] 的订阅重订到新书；
+## [member current_target] 是运行时字段，读档后清空（不残留旧角色簿里的对象）。
 func apply_snapshot(snapshot: GameState) -> void:
 	if snapshot == null:
 		return
+	current_target = null
 	day = snapshot.day
 	flags = snapshot.flags.duplicate()
 	_unbind_book()
@@ -110,11 +112,21 @@ func apply_snapshot(snapshot: GameState) -> void:
 	game_changed.trigger({"kind": "snapshot"})
 
 
-## 当前主角：按 [member protagonist_id] 从角色簿实时取（查无此人返回 null）。
+## 当前主角：按角色簿的 [code]protagonist_id[/code] 实时取（真源是角色簿；查无此人返回 null）。
+## [member protagonist_id] 是镜像字段，随角色簿的 [signal CharacterBook.protagonist_changed] 同步。
 func player() -> Character:
 	if character_book == null:
 		return null
-	return character_book.find(protagonist_id)
+	return character_book.find(character_book.protagonist_id)
+
+
+## 改绑主角：写到角色簿真源（发 [signal CharacterBook.protagonist_changed]），
+## 模型的 [member protagonist_id] 镜像随之同步。角色不存在时角色簿会警告并保持原值。
+func set_protagonist(id: StringName) -> void:
+	if character_book == null:
+		push_warning("GameModel.set_protagonist：角色簿为空")
+		return
+	character_book.set_protagonist(id)
 
 
 ## 按 id 查角色；查无此人 / 角色簿为空返回 null。
@@ -132,19 +144,29 @@ func set_target(character: Character) -> void:
 
 # ---------- 组件变更事件链 ----------
 
+## 角色簿改绑主角 → 同步模型镜像字段并广播（内容侧统一用 [method set_protagonist] 写）。
+func _on_book_protagonist_changed(_old_id: StringName, new_id: StringName) -> void:
+	protagonist_id = new_id
+	game_changed.trigger({"kind": "protagonist", "protagonist_id": new_id})
+
 ## 把当前角色簿的 [signal CharacterBook.character_changed] 接到本模型（重复连接有守卫）。
 func _bind_book() -> void:
 	if character_book == null:
 		return
-	if character_book.character_changed.is_connected(_on_book_character_changed):
-		return
-	character_book.character_changed.connect(_on_book_character_changed)
+	if not character_book.character_changed.is_connected(_on_book_character_changed):
+		character_book.character_changed.connect(_on_book_character_changed)
+	if not character_book.protagonist_changed.is_connected(_on_book_protagonist_changed):
+		character_book.protagonist_changed.connect(_on_book_protagonist_changed)
 
 
 ## 换书前断开旧书的转发连接（没接上时是空操作）。
 func _unbind_book() -> void:
-	if character_book != null and character_book.character_changed.is_connected(_on_book_character_changed):
+	if character_book == null:
+		return
+	if character_book.character_changed.is_connected(_on_book_character_changed):
 		character_book.character_changed.disconnect(_on_book_character_changed)
+	if character_book.protagonist_changed.is_connected(_on_book_protagonist_changed):
+		character_book.protagonist_changed.disconnect(_on_book_protagonist_changed)
 
 
 ## 角色组件字段值变化 → [member character_changed_event] 的载荷组装。

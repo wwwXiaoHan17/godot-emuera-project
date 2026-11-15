@@ -35,7 +35,7 @@ static func slot_path(slot: int) -> String:
 
 ## 写存档（旧签名）；返回 [code]{ok: bool, path: String, error: String}[/code]。
 ## 传快照（模型侧 [code]game.to_snapshot()[/code]；状态真源是 GameModel，
-## 事件里经 [code]context.model(GameModel.NAME)[/code] 取）：
+## 事件里经 [code]EraArchitecture.instance.game_model[/code] 取）：
 ## [codeblock]
 ## SaveManager.save_to(1, game.to_snapshot())
 ## [/codeblock]

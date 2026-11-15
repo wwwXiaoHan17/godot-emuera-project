@@ -9,11 +9,12 @@ extends Node
 ## [codeblock]
 ## extends EraEvent
 ##
-## func run(context: EventContext) -> GDScript:
+## func run() -> GDScript:
+##     var game := EraArchitecture.instance.game_model
 ##     Era.print("你醒了过来。")
 ##     Era.print_button("起床", 0)
 ##     var picked: int = await Era.input()
-##     var 女儿 := context.character(&"daughter")
+##     var 女儿 := game.find_character(&"daughter")
 ##     var 生命 := 女儿.get_component(LifeComponent) as LifeComponent
 ##     生命.hurt(10)
 ##     return null
@@ -45,12 +46,6 @@ signal flow_finished
 signal _choice_made(id: int)
 signal _key_pressed
 
-## 当前交互对象（对标 Emuera 的 TARGET）：当前命令/口上针对的角色。
-## [br][br]
-## 用 [method set_target] 设置；执行口上（[method kojo]）期间引擎保证
-## [code]target == speaker[/code]，结束后恢复原值。事件里经 [code]context.target[/code] 读取。
-var target: Character
-
 var _palette: EraPalette
 var _screen
 var _layer: CanvasLayer
@@ -68,7 +63,7 @@ var _active_tab_blocks: Array = []
 func _ready() -> void:
 	_palette = load(PALETTE_PATH) as EraPalette
 	# QFramework 架构骨架：EraArchitecture 常驻子节点，全局访问 EraArchitecture.instance。
-	# 状态真源是 EraArchitecture 里的 GameModel（事件里经 context.model(GameModel.NAME) 读）。
+	# 状态真源是 EraArchitecture 里的 GameModel（事件里经 EraArchitecture.instance.game_model 读）。
 	var arch: EraArchitecture = EraArchitecture.new()
 	EraArchitecture.instance = arch
 	add_child(arch)
@@ -702,15 +697,6 @@ func _game_model() -> GameModel:
 	return arch.get_model(GameModel.NAME) as GameModel
 
 
-## 按 id 取角色。引擎内部/测试用；内容脚本在事件里用
-## [code]context.character(&"daughter")[/code]（拿数据用 context，做事用 Era.*）。
-func character(id: StringName) -> Character:
-	var game := _game_model()
-	if game == null or game.character_book == null:
-		return null
-	return game.character_book.find(id)
-
-
 ## 引擎侧装配写入口：替换 [GameModel] 里的角色表（对标启动/读档时的整表挂载）。
 ## 转调 [code]GameModel.set_character_book[/code]（会同步 protagonist_id 并广播 game_changed）。
 ## [codeblock]
@@ -724,20 +710,12 @@ func set_character_book(book: CharacterBook) -> void:
 	game.set_character_book(book)
 
 
-## 设置当前交互对象（对标 Emuera 的 TARGET）；传 [code]null[/code] 表示清除。
-## [codeblock]
-## Era.set_target(context.character(&"daughter"))
-## [/codeblock]
-func set_target(character: Character) -> void:
-	target = character
-
-
 ## 运行[method Era.kojo]方法会调用一段口上，也就是[i]kojo[/i]。
 ## [br][br]
 ## [b]原理:[/b]找角色的 [KojoComponent]，调用[param KojoComponent.book]里注册的事件函数。
 ## [br][br]
 ## [param speaker]: 说话人。传入一个属于[Character]类的变量。然后判断该[Character]是否装配[KojoComponent]，如果没有则返回[code]null[/code]。
-## 口上执行期间引擎保证 [code]Era.target == speaker[/code]（对标 Emuera 的 TARGET 联动），结束后恢复原值。
+## 口上执行期间引擎保证 [code]GameModel.current_target == speaker[/code]（对标 Emuera 的 TARGET 联动），结束后恢复原值。
 ## [br][br]
 ## [param event_name]: 传入一个[StringName]类型的变量，然后在[Character]的[param KojoComponent.book]中，根据[param event_name]
 ## 寻找对应的[code]Callable[/code][i](也就是使用事件函数)[/i]
@@ -745,32 +723,25 @@ func set_target(character: Character) -> void:
 ## [b]注意[/b]:事件函数就是一个普通 GDScript。它在[KojoBook]类中完成注册。[i](详细你可以去看看[KojoBook]类的注释)[/i]
 ## 你可以在事件函数里面写入所有的Era命令。
 ## [codeblock]
-## func _morning(context: KojoContext) -> Variant:
-##     Era.print("Hello, %s" % context.speaker.name_for(context.player))
+## func _morning() -> Variant:
+##     var kojo := EraArchitecture.instance.kojo_system
+##     var game := EraArchitecture.instance.game_model
+##     Era.print("Hello, %s" % kojo.current_speaker.name_for(game.player()))
 ##     return null
 ## [/codeblock]
-## [param extras]: 调用者临时数据；放进 [member KojoContext.extras]，不会覆盖固定字段。
-## 固定字段是 [code]speaker / player / model()[/code]；口上组件可从
-## [code]context.speaker.get_component(KojoComponent)[/code] 取得。
+## [param extras]: 调用者临时数据；口上执行期间放在 [code]KojoSystem.current_extras[/code]
+## （深拷贝，结束后清空）。口上函数里从系统 pull：
+## [code]EraArchitecture.instance.kojo_system.current_speaker[/code]。
 ## [br][br]
-## 引擎每次新建 [KojoContext] 并等事件函数执行完。
-## [br][br]
-## 调度体在 [KojoSystem]（QFramework System 层，注册名 "Kojo"）；这里只做薄门面
-## 转调，行为与警告文案不变。协程：调用点必须 [code]await[/code]。
+## 调度体在 [KojoSystem]（QFramework System 层，注册名 [code]KojoSystem[/code]）；
+## 这里只做薄门面转调，行为与警告文案不变。协程：调用点必须 [code]await[/code]。
 func kojo(speaker: Character, event_name: StringName, extras: Dictionary = {}) -> Variant:
-	return await (EraArchitecture.instance.get_system(KojoSystem.NAME) as KojoSystem).play(speaker, event_name, extras)
+	return await EraArchitecture.instance.kojo_system.play(speaker, event_name, extras)
 
 
 ## 当前屏幕行数（校验场景用）。
 func row_count() -> int:
 	return _screen.row_count()
-
-
-func _protagonist() -> Character:
-	var game := _game_model()
-	if game == null or game.character_book == null:
-		return null
-	return game.character_book.find(game.character_book.protagonist_id)
 
 
 # ---------- 内部 ----------
@@ -779,10 +750,7 @@ func _run_flow(first_script: GDScript) -> void:
 	var next_script: GDScript = first_script
 	while next_script != null:
 		var event: Variant = next_script.new()
-		# 每事件一包：主角中途换绑后，下一个事件拿到新值。
-		var context := EventContext.new()
-		context.player = _protagonist()
-		var result: Variant = await event.run(context)
+		var result: Variant = await event.run()
 		next_script = result as GDScript
 	flow_finished.emit()
 

@@ -1,9 +1,9 @@
 extends Node
 ## CheckEngineApi, 校验引擎 API 与上游能力对齐
 ##
-## 覆盖：GameModel 状态真源 + to_snapshot 快照 + set_character_book、Era.target 与口上 speaker 语义、
-## EventContext（target/characters_with/each/get_value/name_between）、
-## KojoContext 称呼方向、GameState day/flags、CharacterBook 信号与存档字典、
+## 覆盖：GameModel 状态真源 + to_snapshot 快照 + set_character_book、player/find_character/current_target、
+## 口上会话态（KojoSystem.current_speaker/current_extras）与 TARGET 联动恢复、
+## GameState day/flags、CharacterBook 信号与存档字典、
 ## SaveManager JSON 存档（往返/版本门禁/宽容读取）、CharaCsvLoader 三样例、
 ## FlagTableComponent 行为与信号。
 ## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
@@ -13,20 +13,22 @@ const CHARA_DIR := "res://tests/fixtures/chara"
 
 
 class TargetProbeBook extends KojoBook:
-	## 测试替身：记录口上执行瞬间的 Era.target 与 context.target。
+	## 测试替身：记录口上执行瞬间的 KojoSystem 会话态 + GameModel 当前目标。
+	var speaker_at_call: Character
+	var player_at_call: Character
 	var target_at_call: Character
-	var context_target_at_call: Character
-	var last_context: KojoContext
 
 
 	func _build() -> void:
 		register(&"probe", _probe)
 
 
-	func _probe(context: KojoContext) -> Variant:
-		last_context = context
-		target_at_call = Era.target
-		context_target_at_call = context.target
+	func _probe() -> Variant:
+		var kojo := EraArchitecture.instance.kojo_system
+		var game := EraArchitecture.instance.game_model
+		speaker_at_call = kojo.current_speaker
+		player_at_call = game.player()
+		target_at_call = game.current_target
 		return "probe-ok"
 
 
@@ -41,9 +43,9 @@ func _ready() -> void:
 	fresh_state.flags[&"mood"] = 3
 	if int(fresh_state.flags.get(&"mood", 0)) != 3:
 		failures.append("GameState.flags 应可按 StringName 键读写")
-	var game := EraArch.instance.get_model("Game") as GameModel
+	var game := EraArchitecture.instance.get_model(GameModel.NAME) as GameModel
 	if game == null:
-		failures.append("EraArch 没有注册 GameModel")
+		failures.append("EraArchitecture 没有注册 GameModel")
 	elif game.day != 1:
 		failures.append("GameModel.day 初始应为 1，实际 %d" % game.day)
 	var snapshot := game.to_snapshot()
@@ -87,69 +89,58 @@ func _ready() -> void:
 	Era.set_character_book(book)
 	if game.character_book != book:
 		failures.append("Era.set_character_book 应替换 GameModel.character_book")
-	if Era.character(&"daughter") != daughter:
-		failures.append("Era.character 应能查到女儿")
+	if game.find_character(&"daughter") != daughter:
+		failures.append("game.find_character 应能查到女儿")
 
-	# ---------- 3) EventContext 新方法 ----------
-	var context := EventContext.new()
-	context.player = player
-	if context.character(&"daughter") != daughter:
-		failures.append("context.character(&“daughter”) 没找到")
-	var with_life: Array[Character] = context.characters_with(LifeComponent)
-	if with_life.size() != 1 or with_life[0] != daughter:
-		failures.append("characters_with(LifeComponent) 应只有女儿，实际 %s" % _ids_text(with_life))
-	var visited: Array[Character] = []
-	context.each(LifeComponent, func(c: Character): visited.append(c))
-	if visited.size() != 1 or visited[0] != daughter:
-		failures.append("each(LifeComponent, fn) 应遍历到女儿")
-	if int(context.get_value(&"daughter", LifeComponent, &"value", -1)) != 90:
-		failures.append("get_value 应读到生命 90，实际 %s" % str(context.get_value(&"daughter", LifeComponent, &"value", -1)))
-	if int(context.get_value(&"nobody", LifeComponent, &"value", -1)) != -1:
-		failures.append("角色缺失时 get_value 应返回默认值")
-	if int(context.get_value(&"player", LifeComponent, &"value", -1)) != -1:
-		failures.append("组件缺失时 get_value 应返回默认值")
-	if int(context.get_value(&"daughter", LifeComponent, &"no_field", -1)) != -1:
-		failures.append("字段不存在时 get_value 应返回默认值")
-	if context.name_between(&"daughter", &"player") != "爸爸":
-		failures.append("name_between 女儿→玩家应为“爸爸”，实际 %s" % context.name_between(&"daughter", &"player"))
-	if context.name_between(&"player", &"daughter") != "小丽丝":
-		failures.append("name_between 玩家→女儿应回退默认称呼“小丽丝”，实际 %s" % context.name_between(&"player", &"daughter"))
-	if context.name_between(&"daughter", &"nobody") != "-":
-		failures.append("目标缺失时 name_between 应返回“-”")
-	if context.name_between(&"nobody", &"daughter") != "-":
-		failures.append("来源缺失时 name_between 应返回“-”")
-	Era.set_target(daughter)
-	if context.target != daughter:
-		failures.append("EventContext.target 应实时读 Era.target")
-	Era.set_target(null)
-	if context.target != null:
-		failures.append("Era.set_target(null) 后 context.target 应为 null")
+	# ---------- 3) GameModel 数据访问：player / find_character / current_target ----------
+	if game.player() != player:
+		failures.append("game.player() 应返回角色簿 protagonist_id 绑定的主角")
+	game.set_protagonist(&"daughter")
+	if game.player() != daughter:
+		failures.append("player() 应实时跟随角色簿主角（set_protagonist 后应返回女儿）")
+	if game.character_book.protagonist_id != &"daughter":
+		failures.append("set_protagonist 应改到角色簿真源上")
+	if game.protagonist_id != &"daughter":
+		failures.append("GameModel.protagonist_id 应镜像角色簿主角")
+	game.character_book.set_protagonist(&"player")
+	if game.player() != player or game.protagonist_id != &"player":
+		failures.append("直接调用角色簿 set_protagonist 后 player()/protagonist_id 应同步")
+	if game.find_character(&"daughter") != daughter:
+		failures.append("find_character(&“daughter”) 应找到女儿")
+	if game.find_character(&"missing") != null:
+		failures.append("find_character 查无此人应返回 null")
+	game.set_target(daughter)
+	if game.current_target != daughter:
+		failures.append("set_target(daughter) 后 current_target 应为女儿")
+	game.set_target(null)
+	if game.current_target != null:
+		failures.append("set_target(null) 后 current_target 应为 null")
 
-	# ---------- 4) kojo：speaker 语义 + 执行期间 Era.target == speaker ----------
-	Era.set_target(maid)
+	# ---------- 4) kojo：会话态 + TARGET 联动（结束后全恢复） ----------
+	var kojo := EraArchitecture.instance.kojo_system
+	game.set_target(maid)
 	var probe_result: Variant = await Era.kojo(daughter, &"probe", {"k": 1})
 	if probe_result != "probe-ok":
 		failures.append("kojo 探针应返回 probe-ok，实际 %s" % str(probe_result))
+	if probe_book.speaker_at_call != daughter:
+		failures.append("口上执行期间 KojoSystem.current_speaker 应为说话人（女儿）")
+	if probe_book.player_at_call != player:
+		failures.append("口上执行期间 game_model.player() 应为主角")
 	if probe_book.target_at_call != daughter:
-		failures.append("kojo 执行期间 Era.target 应等于 speaker")
-	if probe_book.last_context == null or probe_book.last_context.speaker != daughter:
-		failures.append("KojoContext.speaker 应为说话人（女儿）")
-	if probe_book.context_target_at_call != daughter:
-		failures.append("口上执行期间 KojoContext.target 应等于 speaker")
-	if Era.target != maid:
-		failures.append("kojo 结束后应恢复原 Era.target")
-	if probe_book.last_context.speaker_name() != "爸爸":
-		failures.append("speaker_name 应为女儿对玩家的称呼“爸爸”，实际 %s" % probe_book.last_context.speaker_name())
-	if probe_book.last_context.listener_name() != "小丽丝":
-		failures.append("listener_name 应为玩家对女儿的称呼“小丽丝”，实际 %s" % probe_book.last_context.listener_name())
-
-	# ---------- 5) KojoContext：player 为 null 时称呼回退 "-" ----------
-	var orphan_context := KojoContext.new()
-	orphan_context.speaker = daughter
-	if orphan_context.speaker_name() != "-":
-		failures.append("player 为 null 时 speaker_name 应为“-”")
-	if orphan_context.listener_name() != "-":
-		failures.append("player 为 null 时 listener_name 应为“-”")
+		failures.append("口上执行期间 game_model.current_target 应等于 speaker")
+	if game.current_target != maid:
+		failures.append("kojo 结束后应恢复原 current_target")
+	if kojo.current_speaker != null:
+		failures.append("kojo 结束后 current_speaker 应恢复为 null")
+	if not kojo.current_extras.is_empty():
+		failures.append("kojo 结束后 current_extras 应恢复为空")
+	# 称呼方向：Character.name_for 自带 null 回退（取代旧 speaker_name/listener_name）
+	if daughter.name_for(player) != "爸爸":
+		failures.append("女儿对玩家的称呼应为“爸爸”，实际 %s" % daughter.name_for(player))
+	if player.name_for(daughter) != "小丽丝":
+		failures.append("玩家对女儿的称呼应回退默认称呼“小丽丝”，实际 %s" % player.name_for(daughter))
+	if daughter.name_for(null) != "-":
+		failures.append("name_for(null) 应返回“-”")
 
 	# ---------- 6) CharacterBook：信号 / find_by_name / add_all / set_protagonist / remove ----------
 	var sbook := CharacterBook.new()

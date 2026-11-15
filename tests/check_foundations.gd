@@ -38,7 +38,7 @@ func _ready() -> void:
 
 	# 3) 事件基类：run() 返回 null（流程结束）
 	var event: RefCounted = EventScript.new()
-	var next: Variant = event.run(null)
+	var next: Variant = event.run()
 	if next != null:
 		failures.append("EraEvent 基类 run() 应返回 null")
 

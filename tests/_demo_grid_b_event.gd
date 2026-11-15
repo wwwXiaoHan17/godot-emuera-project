@@ -16,7 +16,7 @@ var _selected: Dictionary = {}
 var _grid: Variant = null
 
 
-func run(context: EventContext) -> GDScript:
+func run() -> GDScript:
 	for index in DATA.SELECTED_INDEXES:
 		_selected[int(index)] = true
 

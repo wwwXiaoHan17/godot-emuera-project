@@ -1,11 +1,11 @@
 extends EraEvent
 ## 校验用事件：打印、分割线、空行、按钮、等待选择、改角色组件、等任意键。
 
-func run(context: EventContext) -> GDScript:
+func run() -> GDScript:
 	var tester := Character.new()
 	tester.id = &"test_character"
 	tester.add_component(LifeComponent.new())
-	(EraArch.instance.get_model("Game") as GameModel).character_book.add(tester)
+	(EraArchitecture.instance.get_model(GameModel.NAME) as GameModel).character_book.add(tester)
 
 	Era.print("第一行")
 	Era.print("红字", Era.Style.DANGER)
