@@ -7,7 +7,7 @@ const FATHER_PROTO = preload("uid://3gexeyefi7mj")
 
 func run(context: EventContext) -> GDScript:
 	print(context)
-	var game := context.model("Game") as GameModel
+	var game := context.model(GameModel.NAME) as GameModel
 	
 
 	#Era.set_character_book(CharacterSetup.ensure(game.character_book))

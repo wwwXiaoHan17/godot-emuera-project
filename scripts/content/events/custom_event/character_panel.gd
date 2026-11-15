@@ -22,7 +22,7 @@ func run(context: EventContext) -> GDScript:
 		await Era.wait_key()
 		return null
 
-	var game := context.model("Game") as GameModel
+	var game := context.model(GameModel.NAME) as GameModel
 	var life := daughter.get_component(LifeComponent) as LifeComponent
 	var stamina := daughter.get_component(StaminaComponent) as StaminaComponent
 	var energy := daughter.get_component(EnergyComponent) as EnergyComponent

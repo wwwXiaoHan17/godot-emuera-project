@@ -22,8 +22,12 @@ const MIN_SUPPORTED := 1
 const KNOWN_KEYS := ["save_version", "min_supported", "day", "flags", "protagonist_id", "book"]
 
 
+## QF Utility 注册名。
+const NAME: String = "SaveUtility"
+
+
 func get_utility_name() -> String:
-	return "Save"
+	return NAME
 
 
 func init() -> void:
@@ -37,8 +41,8 @@ static func slot_path(slot: int) -> String:
 
 ## 写存档（模型版）：取快照后落盘；返回 [code]{ok: bool, path: String, error: String}[/code]。
 ## [codeblock]
-## var game := EraArch.instance.get_model("Game") as GameModel
-## await EraArch.instance.send_command(SaveGameCommand.new(1))
+## var game := EraArchitecture.instance.get_model(GameModel.NAME) as GameModel
+## await EraArchitecture.instance.send_command(SaveGameCommand.new(1))
 ## [/codeblock]
 func save_model(slot: int, model: GameModel) -> Dictionary:
 	return save_snapshot(slot, null if model == null else model.to_snapshot())

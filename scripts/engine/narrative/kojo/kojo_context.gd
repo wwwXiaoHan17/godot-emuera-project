@@ -9,7 +9,7 @@ extends EventContext
 ## [method speaker_name] 是"说话人怎么称呼听者"，[method listener_name] 反向。
 ## 调用者的临时数据放 [member extras]（同名键不会覆盖固定字段）；
 ## player / model() / character() / target 等由 [EventContext] 继承；
-## 游戏状态走 [code]context.model("Game") as GameModel[/code]。
+## 游戏状态走 [code]context.model(GameModel.NAME) as GameModel[/code]。
 
 var speaker: Character
 var extras: Dictionary = {}

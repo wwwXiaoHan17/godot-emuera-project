@@ -6,7 +6,7 @@ extends AbstractCommand
 ## [br][br]
 ## 用法（send_command 会把 execute 的返回值原样传回）：
 ## [codeblock]
-## var result: Dictionary = await EraArch.instance.send_command(SaveGameCommand.new(1))
+## var result: Dictionary = await EraArchitecture.instance.send_command(SaveGameCommand.new(1))
 ## [/codeblock]
 ## 返回 [code]{ok: bool, path: String, error: String}[/code]。
 
@@ -19,5 +19,5 @@ func _init(slot: int = 1) -> void:
 
 
 func execute():
-	var game := get_model("Game") as GameModel
-	return (get_utility("Save") as SaveUtility).save_model(slot, game)
+	var game := get_model(GameModel.NAME) as GameModel
+	return (get_utility(SaveUtility.NAME) as SaveUtility).save_model(slot, game)

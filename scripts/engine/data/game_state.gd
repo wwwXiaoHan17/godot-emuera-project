@@ -22,7 +22,7 @@ extends Resource
 ## 全局非角色变量容器（对标 Emuera 的 FLAG）：键为英文变量名，值为整数，随存档往返。
 ## 角色侧标记用 [FlagTableComponent]，不放在这里。
 ## [codeblock]
-## var game := context.model("Game") as GameModel
+## var game := context.model(GameModel.NAME) as GameModel
 ## game.set_flag(&"gold", 100)
 ## [/codeblock]
 @export var flags: Dictionary[StringName, int] = {}

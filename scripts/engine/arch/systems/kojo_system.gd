@@ -12,8 +12,12 @@ extends AbstractSystem
 ## 调用点必须写 [code]await[/code]。
 
 
+## QF System 注册名。
+const NAME: String = "KojoSystem"
+
+
 func get_system_name() -> String:
-	return "Kojo"
+	return NAME
 
 
 func init() -> void:
@@ -43,7 +47,7 @@ func play(speaker: Character, event_name: StringName, extras: Dictionary = {}) -
 	var context := KojoContext.new()
 	context.speaker = speaker
 	# 听者（主角）从架构层的 GameModel 取，与 Era._protagonist() 同一条读取路径。
-	var game := get_model("Game") as GameModel
+	var game := get_model(GameModel.NAME) as GameModel
 	if game != null and game.character_book != null:
 		context.player = game.character_book.find(game.character_book.protagonist_id)
 	context.extras = extras.duplicate(true)

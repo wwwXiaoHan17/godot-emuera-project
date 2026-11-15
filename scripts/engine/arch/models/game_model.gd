@@ -9,6 +9,13 @@ extends AbstractModel
 ## 所有写方法都经 [member game_changed] 广播（EasyEvent，载荷 [code]{kind, ...}[/code]）。
 ## 订阅方（面板联动等）只**标脏**、在下一次渲染循环消费新值，
 ## 绝不在挂起的 [code]await[/code] 里重入渲染。
+## [member current_target] 是运行时交互字段，不进存档快照。
+
+## QF 模型注册名（get_model / 调用点统一用常量，不写裸字符串）。
+const NAME: String = "GameModel"
+
+## 当前交互对象（对标 Emuera 的 TARGET）；运行时字段，不进存档快照。
+var current_target: Character
 
 ## 游戏天数；从 1 开始，随存档往返。
 var day: int = 1
@@ -35,7 +42,7 @@ var character_changed_event: EasyEvent = EasyEvent.new()
 
 
 func get_model_name() -> String:
-	return "Game"
+	return NAME
 
 
 func init() -> void:
@@ -101,6 +108,26 @@ func apply_snapshot(snapshot: GameState) -> void:
 	protagonist_id = snapshot.character_book.protagonist_id
 	_bind_book()
 	game_changed.trigger({"kind": "snapshot"})
+
+
+## 当前主角：按 [member protagonist_id] 从角色簿实时取（查无此人返回 null）。
+func player() -> Character:
+	if character_book == null:
+		return null
+	return character_book.find(protagonist_id)
+
+
+## 按 id 查角色；查无此人 / 角色簿为空返回 null。
+func find_character(id: StringName) -> Character:
+	if character_book == null:
+		return null
+	return character_book.find(id)
+
+
+## 设置当前交互对象（对标 Emuera 的 TARGET），广播 [code]{kind: "target", character}[/code]。
+func set_target(character: Character) -> void:
+	current_target = character
+	game_changed.trigger({"kind": "target", "character": current_target})
 
 
 # ---------- 组件变更事件链 ----------

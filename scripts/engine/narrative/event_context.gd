@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ## 游戏状态（天数/全局标记/角色表）的真源是 QFramework 模型层：
 ## [codeblock]
-## var game := context.model("Game") as GameModel
+## var game := context.model(GameModel.NAME) as GameModel
 ## Era.print("第 %d 天" % game.day)
 ## game.set_day(2)   # 写走 setter（会广播 game_changed）
 ## [/codeblock]
@@ -27,13 +27,13 @@ var target: Character:
 
 ## 按名字取架构层模型（QFramework Model）；未注册/架构未挂载时返回 null。
 ## [codeblock]
-## var game := context.model("Game") as GameModel
+## var game := context.model(GameModel.NAME) as GameModel
 ## var hp: int = game.character_book.find(&"daughter").get_component(LifeComponent).value
 ## [/codeblock]
 func model(name: String) -> AbstractModel:
-	if EraArch.instance == null:
+	if EraArchitecture.instance == null:
 		return null
-	return EraArch.instance.get_model(name)
+	return EraArchitecture.instance.get_model(name)
 
 
 ## 按 id 取角色；查无此人返回 null。
@@ -41,7 +41,7 @@ func model(name: String) -> AbstractModel:
 ## var 女儿 := context.character(&"daughter")
 ## [/codeblock]
 func character(id: StringName) -> Character:
-	var game := model("Game") as GameModel
+	var game := model(GameModel.NAME) as GameModel
 	if game == null or game.character_book == null:
 		return null
 	return game.character_book.find(id)
@@ -54,7 +54,7 @@ func character(id: StringName) -> Character:
 ## [/codeblock]
 func characters_with(type: Script) -> Array[Character]:
 	var result: Array[Character] = []
-	var game := model("Game") as GameModel
+	var game := model(GameModel.NAME) as GameModel
 	if game == null or game.character_book == null:
 		return result
 	for entry in game.character_book.characters:

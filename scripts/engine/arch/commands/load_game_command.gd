@@ -7,7 +7,7 @@ extends AbstractCommand
 ## [br][br]
 ## 用法：
 ## [codeblock]
-## var result: Dictionary = await EraArch.instance.send_command(LoadGameCommand.new(1))
+## var result: Dictionary = await EraArchitecture.instance.send_command(LoadGameCommand.new(1))
 ## [/codeblock]
 ## 返回 [code]{ok: bool, state: GameState, error: String, warnings: Array[String]}[/code]。
 
@@ -20,5 +20,5 @@ func _init(slot: int = 1) -> void:
 
 
 func execute():
-	var game := get_model("Game") as GameModel
-	return (get_utility("Save") as SaveUtility).load_into_model(slot, game)
+	var game := get_model(GameModel.NAME) as GameModel
+	return (get_utility(SaveUtility.NAME) as SaveUtility).load_into_model(slot, game)

@@ -15,7 +15,7 @@ const DayStart = preload("res://scripts/content/events/custom_event/day_start.gd
 func run(context: EventContext) -> GDScript:
 	# 角色表由 new_game 统一装配；这里只取人。
 	var daughter := context.character(&"daughter")
-	var game := context.model("Game") as GameModel
+	var game := context.model(GameModel.NAME) as GameModel
 
 	# EasyEvent 联动：订阅只标脏，绝不在挂起的 await 里重入渲染。
 	var dirty := {"flag": false, "kind": "", "count": 0}

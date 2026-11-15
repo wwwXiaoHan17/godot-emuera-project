@@ -23,7 +23,7 @@ const MENU_W := 400
 
 
 func run(context: EventContext) -> GDScript:
-	var game := context.model("Game") as GameModel
+	var game := context.model(GameModel.NAME) as GameModel
 	# 角色表由 new_game 统一装配（Era.set_character_book）；这里只取人。
 	var daughter := context.character(&"daughter")
 	if daughter == null:

@@ -67,10 +67,10 @@ var _active_tab_blocks: Array = []
 
 func _ready() -> void:
 	_palette = load(PALETTE_PATH) as EraPalette
-	# QFramework 架构骨架：EraArch 常驻子节点，全局访问 EraArch.instance。
-	# 状态真源是 EraArch 里的 GameModel（事件里经 context.model("Game") 读）。
-	var arch: EraArch = EraArch.new()
-	EraArch.instance = arch
+	# QFramework 架构骨架：EraArchitecture 常驻子节点，全局访问 EraArchitecture.instance。
+	# 状态真源是 EraArchitecture 里的 GameModel（事件里经 context.model(GameModel.NAME) 读）。
+	var arch: EraArchitecture = EraArchitecture.new()
+	EraArchitecture.instance = arch
 	add_child(arch)
 	set_process_unhandled_key_input(true)
 	set_process_input(true)  # 鼠标点击也要能唤醒 wait_key
@@ -696,10 +696,10 @@ func show_screen(scene: PackedScene, data: Dictionary = {}) -> Variant:
 
 ## 状态真源：架构层注册的 [GameModel]（未挂载/未注册时返回 null）。
 func _game_model() -> GameModel:
-	var arch: EraArch = EraArch.instance
+	var arch: EraArchitecture = EraArchitecture.instance
 	if arch == null:
 		return null
-	return arch.get_model("Game") as GameModel
+	return arch.get_model(GameModel.NAME) as GameModel
 
 
 ## 按 id 取角色。引擎内部/测试用；内容脚本在事件里用
@@ -719,7 +719,7 @@ func character(id: StringName) -> Character:
 func set_character_book(book: CharacterBook) -> void:
 	var game := _game_model()
 	if game == null:
-		push_warning("Era.set_character_book：EraArch/GameModel 还没挂载")
+		push_warning("Era.set_character_book：EraArchitecture/GameModel 还没挂载")
 		return
 	game.set_character_book(book)
 
@@ -758,7 +758,7 @@ func set_target(character: Character) -> void:
 ## 调度体在 [KojoSystem]（QFramework System 层，注册名 "Kojo"）；这里只做薄门面
 ## 转调，行为与警告文案不变。协程：调用点必须 [code]await[/code]。
 func kojo(speaker: Character, event_name: StringName, extras: Dictionary = {}) -> Variant:
-	return await (EraArch.instance.get_system("Kojo") as KojoSystem).play(speaker, event_name, extras)
+	return await (EraArchitecture.instance.get_system(KojoSystem.NAME) as KojoSystem).play(speaker, event_name, extras)
 
 
 ## 当前屏幕行数（校验场景用）。
