@@ -2,8 +2,8 @@ class_name GameModel
 extends AbstractModel
 ## GameModel, 游戏状态模型（QFramework Model 层）
 ##
-## 原 [GameState] 的字段迁入这里（字段同名、语义不变）：天数 / 全局标记 / 角色表 / 主角 id。
-## [GameState] Resource 降级为**存档快照类型**：[method to_snapshot] 取数、
+## 原 [GameSnapshot] 的字段迁入这里（字段同名、语义不变）：天数 / 全局标记 / 角色表 / 主角 id。
+## [GameSnapshot] Resource 降级为**存档快照类型**：[method to_snapshot] 取数、
 ## [method apply_snapshot] 回灌，JSON schema 零变化。
 ## [br][br]
 ## 所有写方法都经 [member game_changed] 广播（EasyEvent，载荷 [code]{kind, ...}[/code]）。
@@ -85,10 +85,10 @@ func set_character_book(book: CharacterBook) -> void:
 	game_changed.trigger({"kind": "character_book"})
 
 
-## 存档快照：字段同名填回 [GameState]（GameState 零新增字段；主角 id 随角色簿走）。
+## 存档快照：字段同名填回 [GameSnapshot]（GameSnapshot 零新增字段；主角 id 随角色簿走）。
 ## [member flags] 存副本，快照与模型互不影响；[member character_book] 存引用。
-func to_snapshot() -> GameState:
-	var snapshot: GameState = GameState.new()
+func to_snapshot() -> GameSnapshot:
+	var snapshot: GameSnapshot = GameSnapshot.new()
 	snapshot.day = day
 	snapshot.flags = flags.duplicate()
 	snapshot.character_book = character_book
@@ -99,7 +99,7 @@ func to_snapshot() -> GameState:
 ## 并广播 [code]{kind: "snapshot"}[/code] 让订阅方整屏刷新。传 [code]null[/code] 忽略。
 ## 换书时把 [member character_changed_event] 的订阅重订到新书；
 ## [member current_target] 是运行时字段，读档后清空（不残留旧角色簿里的对象）。
-func apply_snapshot(snapshot: GameState) -> void:
+func apply_snapshot(snapshot: GameSnapshot) -> void:
 	if snapshot == null:
 		return
 	current_target = null

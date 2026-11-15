@@ -3,7 +3,7 @@ extends Node
 ##
 ## 覆盖：GameModel 状态真源 + to_snapshot 快照 + set_character_book、player/find_character/current_target、
 ## 口上会话态（KojoSystem.current_speaker/current_extras）与 TARGET 联动恢复、
-## GameState day/flags、CharacterBook 信号与存档字典、
+## GameSnapshot day/flags、CharacterBook 信号与存档字典、
 ## SaveManager JSON 存档（往返/版本门禁/宽容读取）、CharaCsvLoader 三样例、
 ## FlagTableComponent 行为与信号。
 ## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
@@ -36,21 +36,21 @@ func _ready() -> void:
 	var failures: Array[String] = []
 	await get_tree().process_frame
 
-	# ---------- 1) 快照类型 GameState 默认值；状态真源是 GameModel ----------
-	var fresh_state := GameState.new()
+	# ---------- 1) 快照类型 GameSnapshot 默认值；状态真源是 GameModel ----------
+	var fresh_state := GameSnapshot.new()
 	if fresh_state.day != 1:
-		failures.append("GameState.day 默认应为 1，实际 %d" % fresh_state.day)
+		failures.append("GameSnapshot.day 默认应为 1，实际 %d" % fresh_state.day)
 	fresh_state.flags[&"mood"] = 3
 	if int(fresh_state.flags.get(&"mood", 0)) != 3:
-		failures.append("GameState.flags 应可按 StringName 键读写")
+		failures.append("GameSnapshot.flags 应可按 StringName 键读写")
 	var game := EraArchitecture.instance.get_model(GameModel.NAME) as GameModel
 	if game == null:
 		failures.append("EraArchitecture 没有注册 GameModel")
 	elif game.day != 1:
 		failures.append("GameModel.day 初始应为 1，实际 %d" % game.day)
 	var snapshot := game.to_snapshot()
-	if snapshot == null or not (snapshot is GameState):
-		failures.append("GameModel.to_snapshot() 应返回 GameState 快照")
+	if snapshot == null or not (snapshot is GameSnapshot):
+		failures.append("GameModel.to_snapshot() 应返回 GameSnapshot 快照")
 	game.set_day(5)
 	if game.day != 5:
 		failures.append("GameModel.set_day 后 day 应为 5，实际 %d" % game.day)
@@ -278,7 +278,7 @@ func _ready() -> void:
 			failures.append("往返后主角 id 不对：%s" % str(restored_book.protagonist_id))
 
 	# ---------- 9) SaveManager：往返 / 版本门禁 / 宽容读取 ----------
-	var slot_state := GameState.new()
+	var slot_state := GameSnapshot.new()
 	slot_state.day = 12
 	slot_state.flags[&"gold"] = 3
 	slot_state.character_book = save_book
@@ -291,7 +291,7 @@ func _ready() -> void:
 	if not bool(load_result.get("ok", false)):
 		failures.append("load_from 往返应成功：%s" % str(load_result.get("error", "")))
 	else:
-		var loaded_state: GameState = load_result["state"]
+		var loaded_state: GameSnapshot = load_result["state"]
 		if loaded_state.day != 12:
 			failures.append("往返后天数不对：%d" % loaded_state.day)
 		if int(loaded_state.flags.get(&"gold", 0)) != 3:
@@ -337,7 +337,7 @@ func _ready() -> void:
 		var joined := " | ".join(warnings)
 		if not joined.contains("NoSuchComponent") or not joined.contains("mystery"):
 			failures.append("未知组件与未知键都应进警告汇总：%s" % joined)
-		var t_state: GameState = tolerant_result["state"]
+		var t_state: GameSnapshot = tolerant_result["state"]
 		if t_state.day != 7 or int(t_state.flags.get(&"a", 0)) != 2:
 			failures.append("宽容读取的天数/flags 不对")
 		var t_char := t_state.character_book.find(&"t1")
@@ -349,7 +349,7 @@ func _ready() -> void:
 	if not bool(minimal_result.get("ok", false)):
 		failures.append("最小存档应宽容读取成功")
 	else:
-		var m_state: GameState = minimal_result["state"]
+		var m_state: GameSnapshot = minimal_result["state"]
 		if m_state.day != 1 or not m_state.flags.is_empty() or m_state.character_book.all().size() != 0:
 			failures.append("最小存档应补默认 day=1 / 空 flags / 空角色表")
 		if (minimal_result.get("warnings", []) as Array).is_empty():

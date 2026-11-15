@@ -49,7 +49,7 @@ func save_model(slot: int, model: GameModel) -> Dictionary:
 
 
 ## 写存档（快照版）：[SaveManager.save_to] 门面与命令层共用的落盘体。
-func save_snapshot(slot: int, snapshot: GameState) -> Dictionary:
+func save_snapshot(slot: int, snapshot: GameSnapshot) -> Dictionary:
 	var path := slot_path(slot)
 	var book_dict := {"characters": []}
 	var protagonist_id := &"player"
@@ -73,7 +73,7 @@ func save_snapshot(slot: int, snapshot: GameState) -> Dictionary:
 
 
 ## 读存档（模型版）：解析成功后回灌 [param model]（apply_snapshot，广播 snapshot 事件）。
-## 返回 [code]{ok: bool, state: GameState, error: String, warnings: Array[String]}[/code]——
+## 返回 [code]{ok: bool, state: GameSnapshot, error: String, warnings: Array[String]}[/code]——
 ## state 是解析出的全新快照实例（失败为 null），调用方可直接取数（两用）。
 func load_into_model(slot: int, model: GameModel) -> Dictionary:
 	var result := load_snapshot(slot)
@@ -106,7 +106,7 @@ func load_snapshot(slot: int) -> Dictionary:
 		if not KNOWN_KEYS.has(String(key)):
 			warnings.append("未知存档键「%s」，已忽略" % key)
 
-	var state := GameState.new()
+	var state := GameSnapshot.new()
 	state.day = int(save_dict.get("day", 1))
 	var flags_value: Variant = save_dict.get("flags", {})
 	if flags_value is Dictionary:

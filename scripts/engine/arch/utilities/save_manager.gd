@@ -39,14 +39,14 @@ static func slot_path(slot: int) -> String:
 ## [codeblock]
 ## SaveManager.save_to(1, game.to_snapshot())
 ## [/codeblock]
-static func save_to(slot: int, state: GameState) -> Dictionary:
+static func save_to(slot: int, state: GameSnapshot) -> Dictionary:
 	var util := _utility()
 	if util == null:
 		return {"ok": false, "path": slot_path(slot), "error": "架构层未挂载（EraArchitecture.instance 为空），无法存档"}
 	return util.save_snapshot(slot, state)
 
 
-## 读存档（旧签名）；返回 [code]{ok: bool, state: GameState, error: String, warnings: Array[String]}[/code]。
+## 读存档（旧签名）；返回 [code]{ok: bool, state: GameSnapshot, error: String, warnings: Array[String]}[/code]。
 ## 失败时 ok=false 且 error 带中文文案；成功时 warnings 汇总宽容读取警告。
 ## 返回的 state 是全新实例，**不回灌模型**；要直接回灌用
 ## [code]EraArchitecture.instance.get_utility(SaveUtility.NAME).load_into_model(slot, game)[/code]

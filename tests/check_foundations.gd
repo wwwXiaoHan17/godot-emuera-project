@@ -6,7 +6,7 @@ extends Node
 ## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
 
 const PaletteScript := preload("res://scripts/engine/ui/era_palette.gd")
-const StateScript := preload("res://scripts/engine/data/game_state.gd")
+const StateScript := preload("res://scripts/engine/data/game_snapshot.gd")
 const EventScript := preload("res://scripts/engine/narrative/era_event.gd")
 
 
@@ -30,11 +30,11 @@ func _ready() -> void:
 			failures.append("danger 应该偏红")
 
 	# 2) 状态：角色表存在且初始为空
-	var state: Resource = StateScript.new()
+	var state: GameSnapshot = StateScript.new()
 	if state.character_book == null:
-		failures.append("GameState.character_book 不应为 null")
+		failures.append("GameSnapshot.character_book 不应为 null")
 	elif state.character_book.characters.size() != 0:
-		failures.append("GameState.character_book 初始应为空")
+		failures.append("GameSnapshot.character_book 初始应为空")
 
 	# 3) 事件基类：run() 返回 null（流程结束）
 	var event: RefCounted = EventScript.new()

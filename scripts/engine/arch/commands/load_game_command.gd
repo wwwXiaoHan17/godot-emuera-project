@@ -9,7 +9,7 @@ extends AbstractCommand
 ## [codeblock]
 ## var result: Dictionary = await EraArchitecture.instance.send_command(LoadGameCommand.new(1))
 ## [/codeblock]
-## 返回 [code]{ok: bool, state: GameState, error: String, warnings: Array[String]}[/code]。
+## 返回 [code]{ok: bool, state: GameSnapshot, error: String, warnings: Array[String]}[/code]。
 
 ## 目标存档槽位。
 var slot := 1
