@@ -17,13 +17,15 @@ func run() -> GDScript:
 	var daughter := EraApp.game_model.find_character(&"daughter")
 	var game := EraApp.game_model as GameModel
 
-	# EasyEvent 联动：订阅只标脏，绝不在挂起的 await 里重入渲染。
-	var dirty := {"flag": false, "kind": "", "count": 0}
-	var on_game_changed := func(payload: Dictionary) -> void:
+	# 类型化事件联动：OrEvent 合并订阅只标脏，绝不在挂起的 await 里重入渲染。
+	var dirty := {"flag": false, "count": 0}
+	var on_state_changed := func(_payload = null) -> void:
 		dirty["flag"] = true
-		dirty["kind"] = str(payload.get("kind", ""))
 		dirty["count"] = int(dirty["count"]) + 1
-	var un: UnRegister = game.game_changed.register(on_game_changed)
+	var model_events: OrEvent = game.day_changed.or_event(game.flags_changed)\
+		.or_event(game.character_book_changed).or_event(game.snapshot_applied)\
+		.or_event(game.target_changed).or_event(game.protagonist_changed)
+	var un: UnRegister = model_events.register(on_state_changed)
 	# 组件数值变更链（R2）：同样只标脏，渲染时消费一次。
 	var char_dirty := {"flag": false, "field": "", "old": "", "new": "", "count": 0}
 	var on_character_changed := func(payload: Dictionary) -> void:
@@ -85,7 +87,7 @@ func run() -> GDScript:
 
 	# 消费脏标记：订阅以来有外部模型变更就报一行（本屏单屏，消费一次）。
 	if dirty["flag"]:
-		Era.print("外部变更：%s（第 %d 次）" % [dirty["kind"], dirty["count"]], Era.Style.DIM)
+		Era.print("外部变更（第 %d 次）" % int(dirty["count"]), Era.Style.DIM)
 		dirty["flag"] = false
 	if char_dirty["flag"]:
 		Era.print("数值变更：%s %s→%s（第 %d 次）" % [

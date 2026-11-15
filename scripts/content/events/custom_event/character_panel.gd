@@ -29,14 +29,16 @@ func run() -> GDScript:
 	var relations := daughter.get_component(RelationComponent) as RelationComponent
 	var talents := daughter.get_component(TalentListComponent) as TalentListComponent
 
-	# EasyEvent 联动：订阅只标脏（dirty 用字典当可变盒子），渲染循环开头消费；
+	# 类型化事件联动：OrEvent 合并订阅只标脏（dirty 用字典当可变盒子），渲染循环开头消费；
 	# 挂起期间的外部变更等下一轮渲染才上屏，不在 await 里重入。
-	var dirty := {"flag": false, "kind": "", "count": 0}
-	var on_game_changed := func(payload: Dictionary) -> void:
+	var dirty := {"flag": false, "count": 0}
+	var on_state_changed := func(_payload = null) -> void:
 		dirty["flag"] = true
-		dirty["kind"] = str(payload.get("kind", ""))
 		dirty["count"] = int(dirty["count"]) + 1
-	var un: UnRegister = game.game_changed.register(on_game_changed)
+	var model_events: OrEvent = game.day_changed.or_event(game.flags_changed)\
+		.or_event(game.character_book_changed).or_event(game.snapshot_applied)\
+		.or_event(game.target_changed).or_event(game.protagonist_changed)
+	var un: UnRegister = model_events.register(on_state_changed)
 	# 组件数值变更链（R2）：同样只标脏，下一轮渲染显示「数值变更」行。
 	var char_dirty := {"flag": false, "field": "", "old": "", "new": "", "count": 0}
 	var on_character_changed := func(payload: Dictionary) -> void:
@@ -75,7 +77,7 @@ func run() -> GDScript:
 		Era.print_rule()
 		# 消费脏标记：挂起期间累积的外部模型变更在这里报出来（然后清掉）。
 		if dirty["flag"]:
-			Era.print("外部变更：%s（第 %d 次）" % [dirty["kind"], dirty["count"]], Era.Style.DIM)
+			Era.print("外部变更（第 %d 次）" % int(dirty["count"]), Era.Style.DIM)
 			dirty["flag"] = false
 		# 消费组件数值变更链的脏标记（含面板自己的按钮改值，下一轮可见）。
 		if char_dirty["flag"]:
