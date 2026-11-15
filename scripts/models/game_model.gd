@@ -6,7 +6,7 @@ extends AbstractModel
 ## [GameSnapshot] Resource 降级为**存档快照类型**：[method to_snapshot] 取数、
 ## [method apply_snapshot] 回灌，JSON schema 零变化。
 ## [br][br]
-## 每个写方法只发自己的强类型 EasyEvent（QF 07-07 写法），没有大字典 game_changed。
+## 每个写方法只发自己的强类型 EasyEvent（QF 07-07 写法），没有整模型大字典事件。
 ## 订阅方（面板联动等）只**标脏**、在下一次渲染循环消费新值，
 ## 绝不在挂起的 [code]await[/code] 里重入渲染。
 ## [member current_target] 是运行时交互字段，不进存档快照。

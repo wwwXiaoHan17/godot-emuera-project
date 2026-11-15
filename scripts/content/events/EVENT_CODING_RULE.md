@@ -71,52 +71,80 @@ await Era.wait_key()                                    # 等任意键或鼠标�
 
 ## 事件签名与取数：无参 + 从 QF 层 pull
 
-所有事件统一无参：`func run() -> GDScript:`。需要数据时直接向 QF 层要，不再有上下文参数：
+所有事件统一无参：`func run() -> GDScript:`。数据从 **EraApp**（Architecture Autoload）取，不再有上下文参数：
 
 ```GDScript
 func run() -> GDScript:
-    var game := EraArchitecture.instance.game_model   # QF Model（数据）
+    var game := EraApp.game_model              # QF Model（数据）
     var 女儿 := game.find_character(&"daughter")
     Era.print("第 %d 天" % game.day)
     return null
 ```
 
-## 状态与数据：GameModel（状态真源）
+## 状态与数据：GameModel + GameSnapshot
 
-状态真源是 QFramework 架构层的 `GameModel`（由 `EraArchitecture` 注册，注册名 `GameModel.NAME`）；`Era.state` / `context` 这类旧入口已删除。
+状态真源是 `GameModel`（注册名 `GameModel.NAME`，由 Autoload `EraApp` 注册）；`GameSnapshot` 只是存档 DTO。
+**读 Model 可以直接读；写 Model 一律发 Command**：
 
 ```GDScript
-var game := EraArchitecture.instance.game_model   # 事件里读模型
-game.day                       # 读字段：day / flags / character_book / protagonist_id
-game.player()                  # 实时主角：按 protagonist_id 现算（可为 null）
-game.current_target            # 当前交互对象（对标 Emuera 的 TARGET）
-game.find_character(&"daughter") # 按 id 查角色（查无返回 null）
+var game := EraApp.game_model
+game.day / game.flags / game.character_book / game.protagonist_id     # 只读
+game.player() / game.find_character(&"daughter") / game.current_target # 只读
 
-game.set_day(3)                # 写一律走模型方法（会广播 game_changed）
-game.add_day()
-game.set_flag(&"mood", 3)
-game.set_target(谁)            # 设置当前交互对象（广播 kind=target）
-game.set_protagonist(&"daughter") # 改绑主角（写到角色簿真源，模型 protagonist_id 镜像同步）
-game.set_character_book(book)  # 引擎装配/读档整表挂载（Era.set_character_book 转调它）
+await EraApp.send_command(SetDayCommand.new(3))
+await EraApp.send_command(AddDayCommand.new(1))
+await EraApp.send_command(SetFlagCommand.new(&"mood", 3))
+await EraApp.send_command(RemoveFlagCommand.new(&"mood"))
+await EraApp.send_command(SetTargetCommand.new(谁))
+await EraApp.send_command(SetProtagonistCommand.new(&"daughter"))
+await EraApp.send_command(SetCharacterBookCommand.new(book))
+await EraApp.send_command(SetCharacterNameCommand.new(&"daughter", "阿丽丝"))
+await EraApp.send_command(SetCharacterAgeCommand.new(&"daughter", 18))
+await EraApp.send_command(SelectTalentsCommand.new(&"daughter", talents))
+await EraApp.send_command(ChangeRelationCommand.new(&"daughter", &"player", 10))
+await EraApp.send_command(HurtCharacterCommand.new(&"daughter", 10))
+await EraApp.send_command(HealCharacterCommand.new(&"daughter", 10))
+await EraApp.send_command(SpendStaminaCommand.new(&"daughter", 10))
+await EraApp.send_command(SpendEnergyCommand.new(&"daughter", 10))
 ```
 
-存档传快照：`SaveManager.save_to(1, game.to_snapshot())`——`GameState` 只是存档快照载体，不再当运行时状态用。
+存档用 `SaveGameCommand` / `LoadGameCommand`（快照类型 `GameSnapshot`：day / flags / character_book，JSON schema 不变）。
 
-## 口上与 KojoSystem：无参 + pull
+## 事件：按字段拆的强类型 EasyEvent
 
-口上函数同样无参；一次口上的会话态（谁在说话、调用者临时数据）在 `KojoSystem` 里，
-执行期间可读、结束后自动恢复：
+GameModel 的写方法各发一个强类型事件，订阅方只标脏：
+
+```GDScript
+game.day_changed.register(func(day: int): ...)
+game.flags_changed.register(func(payload: Dictionary): ...)
+game.day_changed.or_event(game.flags_changed).or_event(game.character_book_changed)\
+    .or_event(game.snapshot_applied).or_event(game.target_changed)\
+    .or_event(game.protagonist_changed).register(func(): ...)   # 合并订阅
+```
+
+事件：`day_changed(int)` / `flags_changed(Dictionary)` / `character_book_changed(CharacterBook)` /
+`snapshot_applied(GameSnapshot)` / `target_changed(Character)` / `protagonist_changed(StringName)` /
+`character_changed_event(Dictionary 组件字段变更)`。
+
+## 口上与 TARGET：无参 + pull，播放发 PlayKojoCommand
+
+口上函数无参；会话态在 `KojoSystem`（执行期间可读、结束恢复）。内容里播放口上**发 Command**：
+
+```GDScript
+var result: Variant = await EraApp.send_command(PlayKojoCommand.new(daughter, &"morning", {}))
+```
 
 ```GDScript
 func _morning() -> Variant:
-    var kojo := EraArchitecture.instance.kojo_system
-    var game := EraArchitecture.instance.game_model
+    var kojo := EraApp.kojo_system
+    var game := EraApp.game_model
     var speaker := kojo.current_speaker     # 本次口上的说话人
     var player := game.player()             # 听者（主角）
     Era.print("早上好，%s。" % speaker.name_for(player))
     return null
 ```
 
+`PlayKojoCommand` 负责 TARGET 联动（口上期间 `current_target == speaker`，结束恢复）；`KojoSystem` 不写 Model。
 口上里取临时数据用 `kojo.current_extras`；称呼统一走 `Character.name_for()`（自带 null 回退 "-"）。
 
 ## 链式结构（名词工厂 + 提交）
@@ -324,5 +352,6 @@ func run() -> GDScript:
 5. **层级放错**：`Era.tabs` 只能顶层、`Era.panel` 只能进 `Era.panels()`、`Era.tab` 只能进 `Era.tabs()`，放错会被警告跳过。
 6. **想把叙事按钮塞进容器**：`Era.print_button` 只落顶层；容器里用 `Era.btn`。
 7. **`child()` 后面用 `:=` 接变量**：`child()` 没有静态返回类型，`var b := Era.grid(3).child(...)` 会解析报错；改用普通赋值 `var b = ...`。
-8. **找 `Era.state` / `context` / `EventContext` / `KojoContext` / `Era.target`**：这些旧入口已删除；事件数据用 `EraArchitecture.instance.game_model`，口上会话态用 `EraArchitecture.instance.kojo_system`，写走 `GameModel` 的方法。
-9. **给 `run()` / 口上函数加参数**：签名已统一为无参；数据一律从 QF 层 pull。
+8. **找旧入口**：`Era.state` / `context` / `EventContext` / `KojoContext` / `Era.target` / `SaveManager` / `CharacterSetup` 都已删除；数据读 `EraApp.game_model` / `EraApp.kojo_system`，写发 `EraApp.send_command(...)`。
+9. **直接写 Model 不走 Command**：Controller 改 Model / 角色数据必须发 Command；直接调 `game.set_day(...)`、`character.display_name = ...` 只在 Command 内部与测试 setup 里允许。
+10. **给 `run()` / 口上函数加参数**：签名已统一为无参；数据一律从 QF 层 pull。

@@ -2,7 +2,7 @@ class_name SaveUtility
 extends AbstractUtility
 ## SaveUtility, JSON 存档读写 + 版本门禁（QFramework Utility 层）
 ##
-## 读写逻辑自旧 [SaveManager] 逐字搬运，输入改 [GameModel]：
+## 读写逻辑自旧静态门面逐字搬运，输入改 [GameModel]：
 ## [method save_model] 内部经 [method GameModel.to_snapshot] 取数；
 ## [method load_into_model] 解析成功后经 [method GameModel.apply_snapshot] 回灌模型
 ## （返回值同时带回快照实例，两用）。JSON schema 与旧档完全兼容：顶层键
@@ -12,7 +12,7 @@ extends AbstractUtility
 ## push_warning 汇总）；组件可实现可选钩子 [code]on_load_fixup(old_version)[/code]
 ## 完成存档迁移（未实现则不调用）。
 ## [br][br]
-## 旧静态入口 [SaveManager]（save_to / load_from）保留为兼容门面，转调本类。
+## 旧静态门面已删除：读写走 [SaveGameCommand] / [LoadGameCommand] 或本类。
 
 ## 当前存档版本。
 const SAVE_VERSION := 1
@@ -48,7 +48,7 @@ func save_model(slot: int, model: GameModel) -> Dictionary:
 	return save_snapshot(slot, null if model == null else model.to_snapshot())
 
 
-## 写存档（快照版）：[SaveManager.save_to] 门面与命令层共用的落盘体。
+## 写存档（快照版）：命令层与测试共用的落盘体。
 func save_snapshot(slot: int, snapshot: GameSnapshot) -> Dictionary:
 	var path := slot_path(slot)
 	var book_dict := {"characters": []}
@@ -82,7 +82,7 @@ func load_into_model(slot: int, model: GameModel) -> Dictionary:
 	return result
 
 
-## 读存档（快照版）：只解析不回灌；[SaveManager.load_from] 门面与命令层共用。
+## 读存档（快照版）：只解析不回灌；命令层与测试共用。
 ## 失败时 ok=false 且 error 带中文文案；成功时 warnings 汇总宽容读取警告
 ## （也已 push_warning）。返回的 state 是全新实例。
 func load_snapshot(slot: int) -> Dictionary:

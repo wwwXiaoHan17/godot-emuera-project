@@ -37,22 +37,22 @@ func init() -> void:
 
 
 ## 播放一段口上：查书 / 校验 / 计数 / 设置会话态 + TARGET 联动 / 等待口上函数 / 恢复现场。
-## 任何一步不满足都 [code]push_warning[/code] 并返回 [code]null[/code]（文案与旧
-## [method Era.kojo] 逐字一致）。协程：调用点必须 [code]await[/code]。
+## 任何一步不满足都 [code]push_warning[/code] 并返回 [code]null[/code]。
+## 协程：调用点必须 [code]await[/code]（内容层经 PlayKojoCommand 调用）。
 func play(speaker: Character, event_name: StringName, extras: Dictionary = {}) -> Variant:
 	if speaker == null:
-		push_warning("Era.kojo：角色为空")
+		push_warning("KojoSystem：角色为空")
 		return null
 	var kojo_component := speaker.get_component(KojoComponent) as KojoComponent
 	if kojo_component == null or kojo_component.book == null:
-		push_warning("Era.kojo：角色「%s」没有口上组件或口上书" % speaker.id)
+		push_warning("KojoSystem：角色「%s」没有口上组件或口上书" % speaker.id)
 		return null
 	var callable := kojo_component.book.get_event(event_name)
 	if not callable.is_valid():
-		push_warning("Era.kojo：角色「%s」的口上里没有事件「%s」" % [speaker.id, event_name])
+		push_warning("KojoSystem：角色「%s」的口上里没有事件「%s」" % [speaker.id, event_name])
 		return null
 	if not kojo_component.is_event_enabled(event_name):
-		push_warning("Era.kojo：角色「%s」的口上事件「%s」已被关掉" % [speaker.id, event_name])
+		push_warning("KojoSystem：角色「%s」的口上事件「%s」已被关掉" % [speaker.id, event_name])
 		return null
 
 	kojo_component.bump_counter(event_name)

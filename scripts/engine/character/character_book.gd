@@ -6,7 +6,7 @@ extends Resource
 ## 运行时按 id 线性查找（角色数量是几十级，不需要哈希表）。
 ## 增删/换主角通过 [signal character_added] / [signal character_removed] /
 ## [signal protagonist_changed] 通知外界；JSON 存档口径走
-## [method to_save_dict] / [method apply_save_dict]（[SaveManager] 使用）。
+## [method to_save_dict] / [method apply_save_dict]（[SaveUtility] 使用）。
 
 ## 角色加入后发出（[param character] 是新加入的实例；同 id 替换时先发被替换者的 character_removed）。
 signal character_added(character: Character)
@@ -147,7 +147,7 @@ static func script_for_class_name(global_name: String) -> Script:
 	return script
 
 
-## 收成 JSON 纯数据字典（[SaveManager] 写档用）：
+## 收成 JSON 纯数据字典（[SaveUtility] 写档用）：
 ## [codeblock]
 ## {
 ##   "characters": [{
@@ -187,11 +187,11 @@ func to_save_dict() -> Dictionary:
 	return {"characters": out_characters, "protagonist_id": String(protagonist_id)}
 
 
-## 从 [method to_save_dict] 产出的字典整本重建（[SaveManager] 读档用）。
+## 从 [method to_save_dict] 产出的字典整本重建（[SaveUtility] 读档用）。
 ## 重建流程：类名解析 → 实例化组件 → 修正常量类型 → [method CharacterComponent.apply_fields]
 ## → [method CharacterComponent.apply_static_refs]。
 ## 宽容读取：缺失部分补默认，坏条目跳过；返回本次跳过的警告清单
-## （[SaveManager] 会并入读档警告汇总）。批量重建不发增删信号。
+## （[SaveUtility] 会并入读档警告汇总）。批量重建不发增删信号。
 func apply_save_dict(save_dict: Dictionary) -> Array[String]:
 	var warnings: Array[String] = []
 	characters.clear()

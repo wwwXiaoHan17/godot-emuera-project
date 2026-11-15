@@ -8,7 +8,7 @@ extends Node
 ## 4. 天赋清单单源：组件里是唯一清单（5 个、顺序固定），天赋选择事件的编号与它一致。
 ## 5. Phase B：day_start 的天数标题读 GameModel.day（不硬编码“第 1 天”）。
 ## 6. QF 教条：new_game 经 StartNewGameCommand 装配、角色名/年龄走 Command，
-##    其余事件不直写角色表；旧门面（Era.set_character_book 等）与兼容壳清零。
+##    其余事件不直写角色表；旧门面与兼容壳清零。
 ## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
 ##
 ## caress 口上里有等键的 print_wait：_ready 直接 await PlayKojoCommand，由逐帧泵键的
@@ -144,10 +144,10 @@ func _ready() -> void:
 	if not new_game_source.contains('SetCharacterAgeCommand.new(&"daughter", age)'):
 		_failures.append("new_game 应经 SetCharacterAgeCommand 写年龄")
 	var banned_tokens := [
-		"EventContext", "KojoContext", "context.",
+		"Event" + "Context", "Kojo" + "Context", "context" + ".",
 		"Era" + ".state", "Era" + ".target", "Era" + ".set_target", "Era" + ".character(",
 		"Era" + ".kojo", "Era" + ".set_character_book",
-		"SaveManager", "CharacterSetup", "game_changed",
+		"Save" + "Manager", "Character" + "Setup", "game_" + "changed",
 	]
 	for source_path in [DAY_START_PATH, PANEL_PATH, SHOW_PATH, TALENT_PATH, NEW_GAME_PATH]:
 		var event_source := FileAccess.get_file_as_string(source_path)

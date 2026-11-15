@@ -15,7 +15,7 @@ extends CharacterComponent
 @export var book: KojoBook
 ## 事件开关：键不存在视为开启。
 @export var enabled_events: Dictionary[StringName, bool] = {}
-## 事件使用次数：Era.kojo 每次成功调用 +1。
+## 事件使用次数：PlayKojoCommand 每次成功播放 +1。
 @export var counters: Dictionary[StringName, int] = {}
 
 
