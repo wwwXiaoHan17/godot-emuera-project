@@ -22,7 +22,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	var daughter := EraArchitecture.instance.game_model.find_character(&"daughter")
+	var daughter := EraApp.game_model.find_character(&"daughter")
 	if daughter == null:
 		failures.append("找不到女儿角色")
 	var texts := _row_texts()
@@ -41,7 +41,7 @@ func _ready() -> void:
 		# 关掉“撒娇”后调用：返回 null、不打印
 		kojo.set_event_enabled(&"act_cute", false)
 		Era.clear()
-		var disabled: Variant = await Era.kojo(daughter, &"act_cute", {"partner": EraArchitecture.instance.game_model.find_character(&"player")})
+		var disabled: Variant = await Era.kojo(daughter, &"act_cute", {"partner": EraApp.game_model.find_character(&"player")})
 		if disabled != null or Era.row_count() != 0:
 			failures.append("关掉的口上不应输出，实际 result=%s rows=%d" % [str(disabled), Era.row_count()])
 		kojo.set_event_enabled(&"act_cute", true)

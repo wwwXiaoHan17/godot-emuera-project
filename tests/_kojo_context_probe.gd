@@ -12,8 +12,8 @@ func _build() -> void:
 
 
 func _probe() -> Variant:
-	var kojo := EraArchitecture.instance.kojo_system
-	var game := EraArchitecture.instance.game_model
+	var kojo := EraApp.kojo_system
+	var game := EraApp.game_model
 	speaker_at_call = kojo.current_speaker
 	player_at_call = game.player()
 	target_at_call = game.current_target

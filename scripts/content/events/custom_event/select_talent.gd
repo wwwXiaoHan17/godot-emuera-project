@@ -53,7 +53,7 @@ func run() -> GDScript:
 				talents.append(talent.talent_name)
 				names.append(str(talent.display_name))
 
-			var daughter := EraArchitecture.instance.game_model.find_character(&"daughter")
+			var daughter := EraApp.game_model.find_character(&"daughter")
 			if daughter != null:
 				var talent_component := daughter.get_component(TalentListComponent) as TalentListComponent
 				if talent_component != null:

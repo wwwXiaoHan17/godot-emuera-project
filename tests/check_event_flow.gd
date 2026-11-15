@@ -13,7 +13,7 @@ class RestartEvent extends EraEvent:
 		local_count += 1
 		Era.clear()
 		Era.print("restart_local=%d" % local_count)
-		var game := EraArchitecture.instance.game_model
+		var game := EraApp.game_model
 		Era.print("ctx_player=%s" % game.player().id)
 		var daughter := game.find_character(&"daughter")
 		var life := daughter.get_component(LifeComponent) as LifeComponent
@@ -35,7 +35,7 @@ class LoopEvent extends EraEvent:
 			local_count += 1
 			Era.clear()
 			Era.print("loop_local=%d" % local_count)
-			var game := EraArchitecture.instance.game_model
+			var game := EraApp.game_model
 			Era.print("loop_player=%s" % game.player().id)
 			Era.print("ctx_char=%s" % game.find_character(&"daughter").id)
 			if local_count >= 2:
@@ -86,7 +86,7 @@ func _ready() -> void:
 
 	# 2) 局部循环：同一实例，计数从 1 累加到 2
 	# 启动前改绑主角：player() 实时读 Model，LoopEvent 第一次读到的应是 player
-	EraArchitecture.instance.game_model.set_protagonist(&"player")
+	EraApp.game_model.set_protagonist(&"player")
 	Era.start(LoopEvent)
 	await _wait_rows(3, 120)
 	var loop_first := _row_texts()
@@ -97,7 +97,7 @@ func _ready() -> void:
 	if not loop_first.has("ctx_char=daughter"):
 		failures.append("循环第一次应能按 id 查到 daughter，实际 %s" % str(loop_first))
 	# 同一事件实例里再换绑：await input 后第二次读取 player() 应拿到新值（旧快照语义已删除）
-	EraArchitecture.instance.game_model.set_protagonist(&"daughter")
+	EraApp.game_model.set_protagonist(&"daughter")
 	Era._choose(0)
 	await _wait_rows(3, 120)
 	await get_tree().process_frame

@@ -5,7 +5,7 @@ func run() -> GDScript:
 	var tester := Character.new()
 	tester.id = &"test_character"
 	tester.add_component(LifeComponent.new())
-	(EraArchitecture.instance.get_model(GameModel.NAME) as GameModel).character_book.add(tester)
+	(EraApp.get_model(GameModel.NAME) as GameModel).character_book.add(tester)
 
 	Era.print("第一行")
 	Era.print("红字", Era.Style.DANGER)

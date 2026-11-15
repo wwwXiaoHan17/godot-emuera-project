@@ -10,7 +10,7 @@ extends Node
 ## extends EraEvent
 ##
 ## func run() -> GDScript:
-##     var game := EraArchitecture.instance.game_model
+##     var game := EraApp.game_model
 ##     Era.print("你醒了过来。")
 ##     Era.print_button("起床", 0)
 ##     var picked: int = await Era.input()
@@ -62,11 +62,6 @@ var _active_tab_blocks: Array = []
 
 func _ready() -> void:
 	_palette = load(PALETTE_PATH) as EraPalette
-	# QFramework 架构骨架：EraArchitecture 常驻子节点，全局访问 EraArchitecture.instance。
-	# 状态真源是 EraArchitecture 里的 GameModel（事件里经 EraArchitecture.instance.game_model 读）。
-	var arch: EraArchitecture = EraArchitecture.new()
-	EraArchitecture.instance = arch
-	add_child(arch)
 	set_process_unhandled_key_input(true)
 	set_process_input(true)  # 鼠标点击也要能唤醒 wait_key
 
@@ -691,10 +686,7 @@ func show_screen(scene: PackedScene, data: Dictionary = {}) -> Variant:
 
 ## 状态真源：架构层注册的 [GameModel]（未挂载/未注册时返回 null）。
 func _game_model() -> GameModel:
-	var arch: EraArchitecture = EraArchitecture.instance
-	if arch == null:
-		return null
-	return arch.get_model(GameModel.NAME) as GameModel
+	return EraApp.game_model
 
 
 ## 引擎侧装配写入口：替换 [GameModel] 里的角色表（对标启动/读档时的整表挂载）。
@@ -705,7 +697,7 @@ func _game_model() -> GameModel:
 func set_character_book(book: CharacterBook) -> void:
 	var game := _game_model()
 	if game == null:
-		push_warning("Era.set_character_book：EraArchitecture/GameModel 还没挂载")
+		push_warning("Era.set_character_book：EraApp/GameModel 还没挂载")
 		return
 	game.set_character_book(book)
 
@@ -724,19 +716,19 @@ func set_character_book(book: CharacterBook) -> void:
 ## 你可以在事件函数里面写入所有的Era命令。
 ## [codeblock]
 ## func _morning() -> Variant:
-##     var kojo := EraArchitecture.instance.kojo_system
-##     var game := EraArchitecture.instance.game_model
+##     var kojo := EraApp.kojo_system
+##     var game := EraApp.game_model
 ##     Era.print("Hello, %s" % kojo.current_speaker.name_for(game.player()))
 ##     return null
 ## [/codeblock]
 ## [param extras]: 调用者临时数据；口上执行期间放在 [code]KojoSystem.current_extras[/code]
 ## （深拷贝，结束后清空）。口上函数里从系统 pull：
-## [code]EraArchitecture.instance.kojo_system.current_speaker[/code]。
+## [code]EraApp.kojo_system.current_speaker[/code]。
 ## [br][br]
 ## 调度体在 [KojoSystem]（QFramework System 层，注册名 [code]KojoSystem[/code]）；
 ## 这里只做薄门面转调，行为与警告文案不变。协程：调用点必须 [code]await[/code]。
 func kojo(speaker: Character, event_name: StringName, extras: Dictionary = {}) -> Variant:
-	return await EraArchitecture.instance.kojo_system.play(speaker, event_name, extras)
+	return await EraApp.kojo_system.play(speaker, event_name, extras)
 
 
 ## 当前屏幕行数（校验场景用）。

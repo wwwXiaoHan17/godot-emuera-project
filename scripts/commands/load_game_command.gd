@@ -7,7 +7,7 @@ extends AbstractCommand
 ## [br][br]
 ## 用法：
 ## [codeblock]
-## var result: Dictionary = await EraArchitecture.instance.send_command(LoadGameCommand.new(1))
+## var result: Dictionary = await EraApp.send_command(LoadGameCommand.new(1))
 ## [/codeblock]
 ## 返回 [code]{ok: bool, state: GameSnapshot, error: String, warnings: Array[String]}[/code]。
 

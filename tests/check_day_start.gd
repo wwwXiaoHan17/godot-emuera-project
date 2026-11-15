@@ -40,7 +40,7 @@ func _ready() -> void:
 		failures.append("页面拿掉后槽里应该是空的")
 
 	# 角色装配：页面返回后应该已经有女儿，名字/年龄同步过去
-	var game := EraArchitecture.instance.get_model(GameModel.NAME) as GameModel
+	var game := EraApp.get_model(GameModel.NAME) as GameModel
 	var daughter := game.character_book.find(&"daughter") if game.character_book != null else null
 	var age_component := daughter.get_component(AgeComponent) as AgeComponent if daughter != null else null
 	if daughter == null:

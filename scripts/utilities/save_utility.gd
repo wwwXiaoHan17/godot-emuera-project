@@ -41,8 +41,8 @@ static func slot_path(slot: int) -> String:
 
 ## 写存档（模型版）：取快照后落盘；返回 [code]{ok: bool, path: String, error: String}[/code]。
 ## [codeblock]
-## var game := EraArchitecture.instance.get_model(GameModel.NAME) as GameModel
-## await EraArchitecture.instance.send_command(SaveGameCommand.new(1))
+## var game := EraApp.get_model(GameModel.NAME) as GameModel
+## await EraApp.send_command(SaveGameCommand.new(1))
 ## [/codeblock]
 func save_model(slot: int, model: GameModel) -> Dictionary:
 	return save_snapshot(slot, null if model == null else model.to_snapshot())

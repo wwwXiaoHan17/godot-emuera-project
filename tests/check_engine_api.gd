@@ -24,8 +24,8 @@ class TargetProbeBook extends KojoBook:
 
 
 	func _probe() -> Variant:
-		var kojo := EraArchitecture.instance.kojo_system
-		var game := EraArchitecture.instance.game_model
+		var kojo := EraApp.kojo_system
+		var game := EraApp.game_model
 		speaker_at_call = kojo.current_speaker
 		player_at_call = game.player()
 		target_at_call = game.current_target
@@ -43,9 +43,9 @@ func _ready() -> void:
 	fresh_state.flags[&"mood"] = 3
 	if int(fresh_state.flags.get(&"mood", 0)) != 3:
 		failures.append("GameSnapshot.flags 应可按 StringName 键读写")
-	var game := EraArchitecture.instance.get_model(GameModel.NAME) as GameModel
+	var game := EraApp.get_model(GameModel.NAME) as GameModel
 	if game == null:
-		failures.append("EraArchitecture 没有注册 GameModel")
+		failures.append("EraAppArchitecture 没有注册 GameModel")
 	elif game.day != 1:
 		failures.append("GameModel.day 初始应为 1，实际 %d" % game.day)
 	var snapshot := game.to_snapshot()
@@ -117,7 +117,7 @@ func _ready() -> void:
 		failures.append("set_target(null) 后 current_target 应为 null")
 
 	# ---------- 4) kojo：会话态 + TARGET 联动（结束后全恢复） ----------
-	var kojo := EraArchitecture.instance.kojo_system
+	var kojo := EraApp.kojo_system
 	game.set_target(maid)
 	var probe_result: Variant = await Era.kojo(daughter, &"probe", {"k": 1})
 	if probe_result != "probe-ok":

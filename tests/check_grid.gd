@@ -65,7 +65,7 @@ func _ready() -> void:
 
 			# 点动作项：input 返回 9000，事件结束
 			(grid.get_button(9000) as Button).pressed.emit()
-			var tester := (EraArchitecture.instance.get_model(GameModel.NAME) as GameModel).character_book.find(&"test_character")
+			var tester := (EraApp.get_model(GameModel.NAME) as GameModel).character_book.find(&"test_character")
 			var life := tester.get_component(LifeComponent) as LifeComponent if tester != null else null
 			var talents := tester.get_component(TalentListComponent) as TalentListComponent if tester != null else null
 			if life == null or life.value != 9000:

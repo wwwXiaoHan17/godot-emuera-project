@@ -8,7 +8,7 @@ func run() -> GDScript:
 	var talents := TalentListComponent.new()
 	tester.add_component(life)
 	tester.add_component(talents)
-	(EraArchitecture.instance.get_model(GameModel.NAME) as GameModel).character_book.add(tester)
+	(EraApp.get_model(GameModel.NAME) as GameModel).character_book.add(tester)
 
 	Era.clear()
 	var grid: Variant = Era.show(

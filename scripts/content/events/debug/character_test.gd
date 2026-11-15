@@ -6,7 +6,7 @@ const DAUGHTER_PROTO = preload("uid://ssgh4v2btjub")
 const FATHER_PROTO = preload("uid://3gexeyefi7mj")
 
 func run() -> GDScript:
-	var game := EraArchitecture.instance.game_model as GameModel
+	var game := EraApp.game_model as GameModel
 	
 
 	#Era.set_character_book(CharacterSetup.ensure(game.character_book))

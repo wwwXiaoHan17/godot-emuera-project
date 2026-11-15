@@ -10,8 +10,8 @@ extends AbstractSystem
 ## 口上函数从 QF 层 pull：
 ## [codeblock]
 ## func _morning() -> Variant:
-##     var kojo := EraArchitecture.instance.kojo_system
-##     var game := EraArchitecture.instance.game_model
+##     var kojo := EraApp.kojo_system
+##     var game := EraApp.game_model
 ##     Era.print("早上好，%s。" % kojo.current_speaker.name_for(game.player()))
 ##     return null
 ## [/codeblock]

@@ -120,7 +120,7 @@ func _ready() -> void:
 
 	# 5) Phase B：day_start 的天数标题读 GameModel.day（事件只读，不推进天数）
 	Era.set_character_book(CharacterSetup.ensure(null))
-	var game := EraArchitecture.instance.get_model(GameModel.NAME) as GameModel
+	var game := EraApp.get_model(GameModel.NAME) as GameModel
 	game.set_day(3)
 	Era.clear()
 	Era.start(DAY_START_SCRIPT)
@@ -135,12 +135,12 @@ func _ready() -> void:
 	if not day_texts.has("第 3 天"):
 		_failures.append("day_start 应按 GameModel.day 显示“第 3 天”，实际 %s" % str(day_texts))
 
-	# 6) Phase B：装配收敛到 new_game 一处；内容统一从 EraArchitecture 的 Model 取数
+	# 6) Phase B：装配收敛到 new_game 一处；内容统一从 EraAppArchitecture 的 Model 取数
 	var new_game_source := FileAccess.get_file_as_string(NEW_GAME_PATH)
-	if not new_game_source.contains('EraArchitecture.instance.game_model'):
-		_failures.append("new_game 应经 EraArchitecture.instance.game_model 取游戏状态")
-	if not new_game_source.contains('(EraArchitecture.instance.get_utility(CharacterUtility.NAME) as CharacterUtility).ensure(game.character_book)'):
-		_failures.append("new_game 应经 CharacterUtility 装配（EraArchitecture.instance.get_utility(CharacterUtility.NAME)）")
+	if not new_game_source.contains('EraApp.game_model'):
+		_failures.append("new_game 应经 EraApp.game_model 取游戏状态")
+	if not new_game_source.contains('(EraApp.get_utility(CharacterUtility.NAME) as CharacterUtility).ensure(game.character_book)'):
+		_failures.append("new_game 应经 CharacterUtility 装配（EraApp.get_utility(CharacterUtility.NAME)）")
 	if new_game_source.contains("age_component.value = age"):
 		_failures.append("new_game 的年龄写回应走 age_component.set_value(age)，不该裸赋值")
 	var banned_tokens := [

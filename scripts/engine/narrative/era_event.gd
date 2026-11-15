@@ -5,7 +5,7 @@ extends RefCounted
 ## 每个事件脚本 extends EraEvent，基本写法如下:
 ## [codeblock]
 ## func run() -> GDScript:
-##     var game := EraArchitecture.instance.game_model
+##     var game := EraApp.game_model
 ##     Era.print("第 %d 天" % game.day)
 ##     return 下一个事件的脚本   # 引擎接着跑它
 ##     return null             # 如果返回 null，则流程结束

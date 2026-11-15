@@ -6,9 +6,9 @@ extends EraEvent
 
 func run() -> GDScript:
 	_ensure_characters()
-	var player := EraArchitecture.instance.game_model.find_character(&"player")
-	var daughter := EraArchitecture.instance.game_model.find_character(&"daughter")
-	var maid := EraArchitecture.instance.game_model.find_character(&"maid")
+	var player := EraApp.game_model.find_character(&"player")
+	var daughter := EraApp.game_model.find_character(&"daughter")
+	var maid := EraApp.game_model.find_character(&"maid")
 	if player == null or daughter == null or maid == null:
 		Era.print("角色创建失败。")
 		await Era.wait_key()
@@ -68,7 +68,7 @@ func run() -> GDScript:
 
 ## 用 .tres 原型 spawn 出运行时实例（以后读档也走这里）。
 func _ensure_characters() -> void:
-	var book := (EraArchitecture.instance.get_model(GameModel.NAME) as GameModel).character_book
+	var book := (EraApp.get_model(GameModel.NAME) as GameModel).character_book
 	if book == null:
 		book = CharacterBook.new()
 		Era.set_character_book(book)

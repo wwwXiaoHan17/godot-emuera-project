@@ -4,8 +4,8 @@ extends KojoBook
 ## 和写普通剧情脚本一样：Era.print / if / pick_random；
 ## 口上函数无参，会话态从 KojoSystem pull，玩家数据从 GameModel pull：
 ## [codeblock]
-## var kojo := EraArchitecture.instance.kojo_system
-## var game := EraArchitecture.instance.game_model
+## var kojo := EraApp.kojo_system
+## var game := EraApp.game_model
 ## var speaker := kojo.current_speaker
 ## var player := game.player()
 ## [/codeblock]
@@ -20,8 +20,8 @@ func _build() -> void:
 
 
 func _morning() -> Variant:
-	var speaker: Character = EraArchitecture.instance.kojo_system.current_speaker
-	var player := EraArchitecture.instance.game_model.player()
+	var speaker: Character = EraApp.kojo_system.current_speaker
+	var player := EraApp.game_model.player()
 	var relations := speaker.get_component(RelationComponent) as RelationComponent
 	
 	Era.print("早上好，%s。" % speaker.name_for(player))
@@ -35,8 +35,8 @@ func _morning() -> Variant:
 
 
 func _after_training() -> Variant:
-	var speaker: Character = EraArchitecture.instance.kojo_system.current_speaker
-	var player := EraArchitecture.instance.game_model.player()
+	var speaker: Character = EraApp.kojo_system.current_speaker
+	var player := EraApp.game_model.player()
 	var relations := speaker.get_component(RelationComponent) as RelationComponent
 	
 	Era.print("（%s 把我抱在怀里。）" % speaker.name_for(player))
@@ -51,8 +51,8 @@ func _after_training() -> Variant:
 
 ## 带按钮的口上：打印选项 → await Era.input() → 返回选中的编号。
 func _act_cute() -> Variant:
-	var speaker: Character = EraArchitecture.instance.kojo_system.current_speaker
-	var player := EraArchitecture.instance.game_model.player()
+	var speaker: Character = EraApp.kojo_system.current_speaker
+	var player := EraApp.game_model.player()
 	Era.print("（%s 抬头看着你。）" % speaker.name_for(player))
 	Era.print_button("摸摸头", 0)
 	Era.print_button("抱抱", 1)
@@ -71,8 +71,8 @@ func _act_cute() -> Variant:
 
 ## sync 口上：只打印、不等待（函数里没有 await）。
 func _daily() -> Variant:
-	var speaker: Character = EraArchitecture.instance.kojo_system.current_speaker
-	var player := EraArchitecture.instance.game_model.player()
+	var speaker: Character = EraApp.kojo_system.current_speaker
+	var player := EraApp.game_model.player()
 	Era.print("（%s 今天也很有精神。）" % speaker.name_for(player))
 	
 	return null
@@ -81,8 +81,8 @@ func _daily() -> Variant:
 ## 主角没绑定（player 为 null）时用不含对方称呼的安全文案；
 ## 非空分支直接走 name_for（自带 null 回退）。
 func _caress() -> Variant:
-	var speaker: Character = EraArchitecture.instance.kojo_system.current_speaker
-	var player := EraArchitecture.instance.game_model.player()
+	var speaker: Character = EraApp.kojo_system.current_speaker
+	var player := EraApp.game_model.player()
 
 	if player == null:
 		var speaker_name: String = speaker.display_name if speaker != null and speaker.display_name != "" else "女儿"

@@ -4,7 +4,7 @@ extends AbstractUtility
 ##
 ## 原 [CharacterSetup.ensure] 的实现迁入（语义不变）：角色表里没有的角色从
 ## [code].tres[/code] 原型 spawn 出来，保证任何一屏都能按 id 拿到角色。
-## 注册名 [code]"Character"[/code]，经 [code]EraArchitecture.instance.get_utility(CharacterUtility.NAME)[/code] 取用；
+## 注册名 [code]"Character"[/code]，经 [code]EraApp.get_utility(CharacterUtility.NAME)[/code] 取用；
 ## [CharacterSetup] 保留为静态兼容壳转发到这里。
 
 const PLAYER_PROTO := preload("res://scripts/content/characters/prototypes/玩家.tres")

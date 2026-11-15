@@ -14,8 +14,8 @@ const DayStart = preload("res://scripts/content/events/custom_event/day_start.gd
 
 func run() -> GDScript:
 	# 角色表由 new_game 统一装配；这里只取人。
-	var daughter := EraArchitecture.instance.game_model.find_character(&"daughter")
-	var game := EraArchitecture.instance.game_model as GameModel
+	var daughter := EraApp.game_model.find_character(&"daughter")
+	var game := EraApp.game_model as GameModel
 
 	# EasyEvent 联动：订阅只标脏，绝不在挂起的 await 里重入渲染。
 	var dirty := {"flag": false, "kind": "", "count": 0}

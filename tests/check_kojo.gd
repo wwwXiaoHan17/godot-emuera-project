@@ -99,8 +99,8 @@ func _ready() -> void:
 	var probe_component := KojoComponent.new()
 	probe_component.book = probe_book
 	probe_character.add_component(probe_component)
-	var kojo_system := EraArchitecture.instance.kojo_system
-	var game_model := EraArchitecture.instance.game_model
+	var kojo_system := EraApp.kojo_system
+	var game_model := EraApp.game_model
 	var extras := {
 		"partner": player,
 		"speaker": "恶意 speaker",

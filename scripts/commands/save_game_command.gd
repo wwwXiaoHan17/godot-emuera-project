@@ -6,7 +6,7 @@ extends AbstractCommand
 ## [br][br]
 ## 用法（send_command 会把 execute 的返回值原样传回）：
 ## [codeblock]
-## var result: Dictionary = await EraArchitecture.instance.send_command(SaveGameCommand.new(1))
+## var result: Dictionary = await EraApp.send_command(SaveGameCommand.new(1))
 ## [/codeblock]
 ## 返回 [code]{ok: bool, path: String, error: String}[/code]。
 
