@@ -1,18 +1,20 @@
-extends "res://scripts/engine/ui/builders/era_node_builder.gd"
-## EraPanelsBuilder，面板块 builder（[code]Era.panels[/code] 的产物；可顶层提交，
-## 也可作为页签的孩子）。
-##
-## 数据字典：[code]{kind:"panels", panels:Array}[/code]，panels = 各 [code]Era.panel[/code]
-## 的 [method to_item] 按序；提交进页签时 Era 会换成带节点的
-## [code]{kind:"panels", block, panels}[/code] 项（不提前 build）。
+class_name EraPanelsBuilder extends AbstractEraNodeBuilder
+## 面板块 builder。
+## 
+## 由 [code]Era.panels[/code] 产出，产物是一块 [Control] 画布，孩子是按坐标摆放的面板。[br]
+## 画布高度按孩子占到的最大范围自量，所以面板内容变多时后面的文字行会被推下去。
 
-func _init() -> void:
-	pass
+const PANEL_BLOCK_SCENE := preload("res://scripts/engine/ui/rows/panel_block.tscn")
 
 
-func to_item() -> Dictionary:
-	var panels: Array = []
-	for child in child_builders:
-		var c: Variant = child
-		panels.append(c.to_item())
-	return {"kind": "panels", "panels": panels}
+## 造一块面板画布。
+## 
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## Era.show(Era.panels().child(Era.panel(0, 0, 200, 60, 2).child(Era.cell("内容"))))
+## [/codeblock]
+func build():
+	var canvas: Variant = PANEL_BLOCK_SCENE.instantiate()
+	_mark_consumed()
+	_build_child_nodes(canvas)
+	return apply_properties(canvas)

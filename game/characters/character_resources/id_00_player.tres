@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Character" format=3 uid="uid://cxf7rxtb05khn"]
+
+[ext_resource type="Script" uid="uid://bnqqeoa04ywiv" path="res://scripts/engine/character/era_character_component.gd" id="1_apxds"]
+[ext_resource type="Script" uid="uid://vugf6mjds2ur" path="res://scripts/engine/character/character.gd" id="2_27igd"]
+
+[resource]
+script = ExtResource("2_27igd")
+registry_str = &"player"
+display_name = "你"
+call_name = "你"

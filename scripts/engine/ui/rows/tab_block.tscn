@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://dxp30xctee5ir"]
 
-[ext_resource type="Script" path="res://scripts/engine/ui/rows/tab_block.gd" id="1_block"]
+[ext_resource type="Script" uid="uid://bylh0u47mrc00" path="res://scripts/engine/ui/rows/tab_block.gd" id="1_block"]
 
-[node name="TabBlock" type="TabContainer"]
+[node name="TabBlock" type="TabContainer" unique_id=169502544]
 script = ExtResource("1_block")

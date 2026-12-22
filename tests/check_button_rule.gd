@@ -1,9 +1,9 @@
 extends Node
-## CheckButtonRule, 校验 ButtonRow 与 RuleRow
+## 校验 ButtonRow 与 RuleRow 两个行部件。
 ##
-## ButtonRow：自动编号、对齐、不抢焦点、picked 信号、失效后不能再点。
-## RuleRow：只做最简单的“符号重复”，长度由外部传入。
-## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
+## ButtonRow 覆盖自动编号、对齐、不抢焦点、picked 信号，以及失效后不能再点。[br]
+## RuleRow 按自己的宽度重复符号，宽度拿不到时退回固定字数。[br]
+## 成功时打印 CHECK OK 并退出码 0，失败时打印 CHECK FAIL 并退出码 1。
 
 const ButtonRowScene := preload("res://scripts/engine/ui/rows/button_row.tscn")
 const RuleRowScene := preload("res://scripts/engine/ui/rows/rule_row.tscn")
@@ -42,16 +42,16 @@ func _ready() -> void:
 	var rule: Label = RuleRowScene.instantiate()
 	add_child(rule)
 
-	rule.setup("╍", 10)
-	if rule.text.length() != 10:
-		failures.append("分割线长度应为 10，实际 %d" % rule.text.length())
-	if rule.text.count("╍") != 10:
+	rule.setup("╍")
+	if rule.text.length() <= 0:
+		failures.append("分割线应至少重复一次")
+	if rule.text.count("╍") != rule.text.length():
 		failures.append("分割线应该全是 ╍")
 
-	rule.setup("■", 8)
-	if rule.text.length() != 8:
-		failures.append("换符号后分割线长度应为 8，实际 %d" % rule.text.length())
-	if rule.text.count("■") != 8:
+	rule.setup("■")
+	if rule.text.length() <= 0:
+		failures.append("换符号后分割线应至少重复一次")
+	if rule.text.count("■") != rule.text.length():
 		failures.append("换符号后分割线应该全是 ■")
 
 	if failures.is_empty():

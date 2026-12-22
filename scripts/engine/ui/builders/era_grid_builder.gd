@@ -1,13 +1,11 @@
-extends "res://scripts/engine/ui/builders/era_node_builder.gd"
-## EraGridBuilder，多列格子 builder（[code]Era.grid[/code] 的产物；可顶层提交，
-## 也可作为面板 / 页签的孩子）。
-##
-## 数据字典：[code]{kind:"grid", columns:int, items:Array}[/code]；items 即
-## [code]GridRow.setup[/code] 的数组元素（与命令式 API 在格子收集模式里现产的一致）：
-## [code]Era.btn[/code] → [code]{id, text, kind:"action", hide_number}[/code]；
-## [code]Era.toggle[/code] → [code]{id, text, kind:"toggle", selected, disabled}[/code]；
-## [code]Era.cell[/code] → [code]{id:-1, text, kind:"text", color, align}[/code]。
-## 格子里不能开格子 / 横排段 / 面板 / 页签（与 begin_grid 的警告一致），警告后跳过。
+class_name EraGridBuilder extends AbstractEraNodeBuilder
+## 多列格子 builder。
+## 
+## 由 [code]Era.grid[/code] 产出，产物是一个 [GridContainer]。[br]
+## 列宽由 [GridContainer] 自己按孩子的实际宽度分配，不再预先切固定列宽。[br]
+## 动作按钮默认撑满整格，孩子自己调过 [method EraButtonBuilder.no_expand] 时按孩子说的算。
+
+const GRID_ROW_SCENE := preload("res://scripts/engine/ui/rows/grid_row.tscn")
 
 var _columns := 3
 
@@ -16,35 +14,24 @@ func _init(columns: int = 3) -> void:
 	_columns = maxi(1, columns)
 
 
-func to_item() -> Dictionary:
-	var items: Array = []
-	for child in child_builders:
-		var c: Variant = child
-		var d: Dictionary = c.to_item()
-		match str(d.get("kind", "")):
-			"button":
-				items.append({
-					"id": int(d.get("id", -1)),
-					"text": str(d.get("text", "")),
-					"kind": "action",
-					"hide_number": bool(d.get("hide_number", false)),
-				})
-			"toggle":
-				items.append({
-					"id": int(d.get("id", -1)),
-					"text": str(d.get("text", "")),
-					"kind": "toggle",
-					"selected": bool(d.get("selected", false)),
-					"disabled": bool(d.get("disabled", false)),
-				})
-			"cell":
-				items.append({
-					"id": -1,
-					"text": str(d.get("text", "")),
-					"kind": "text",
-					"color": d.get("color"),
-					"align": int(d.get("align", HORIZONTAL_ALIGNMENT_LEFT)),
-				})
-			_:
-				push_warning("Era：格子里只能放 Era.btn / Era.toggle / Era.cell（%s 已跳过）" % str(d.get("kind", "")))
-	return {"kind": "grid", "columns": _columns, "items": items}
+## 造一个多列格子。
+## 
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## Era.show(Era.grid(2).child(Era.btn("确定", 1)).child(Era.cell("说明")))
+## [/codeblock]
+func build():
+	var grid: Variant = GRID_ROW_SCENE.instantiate()
+	grid.setup(_columns)
+	_mark_consumed()
+	for index in child_builders.size():
+		var child_builder: Variant = child_builders[index]
+		if child_builder == null:
+			continue
+		var node: Variant = child_builder.build()
+		if node == null:
+			continue
+		grid.add_child(node)
+		if node.has_method("era_button_id") and not bool(child_builder.get("_expand_set")):
+			(node as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return apply_properties(grid)

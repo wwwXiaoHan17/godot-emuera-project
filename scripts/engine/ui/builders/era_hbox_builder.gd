@@ -1,12 +1,8 @@
-extends "res://scripts/engine/ui/builders/era_node_builder.gd"
-## EraHBoxBuilder，横排段 builder（[code]Era.hbox[/code] 的产物；只能作为面板 / 页签的孩子）。
-##
-## 数据字典：[code]{kind:"hbox", separation:int, items:Array}[/code]，items = 孩子的
-## [method to_item] 按序；gap 展开成空格文字行（与 [code]print_gap[/code] 在容器里的
-## 落法一致）；格子 / 面板块 / 页签不能进横排段（与 begin_grid / begin_panels /
-## begin_tabs 的警告一致），警告后跳过。
-
-const PALETTE := preload("res://scripts/engine/ui/era_palette.tres")
+class_name EraHBoxBuilder extends AbstractEraNodeBuilder
+## 横排段 builder。
+## 
+## 由 [code]Era.hbox[/code] 产出，产物是一个 [HBoxContainer]。[br]
+## 孩子从左到右排，段自己决定长短，不抢宽度。
 
 var _separation := 0
 
@@ -15,26 +11,29 @@ func _init(separation: int = 0) -> void:
 	_separation = separation
 
 
-func to_item() -> Dictionary:
-	var items: Array = []
-	for child in child_builders:
-		var c: Variant = child
-		var d: Dictionary = c.to_item()
-		match str(d.get("kind", "")):
-			"gap":
-				for i in int(d.get("count", 1)):
-					items.append({
-						"kind": "text",
-						"text": " ",
-						"color": PALETTE.normal,
-						"align": HORIZONTAL_ALIGNMENT_LEFT,
-					})
-			"grid":
-				push_warning("Era：横排段里不能开格子")
-			"panels":
-				push_warning("Era：横排段里不能开面板块")
-			"tabs":
-				push_warning("Era：页签只能由 Era.tabs 在顶层提交")
-			_:
-				items.append(d)
-	return {"kind": "hbox", "separation": _separation, "items": items}
+## 造一个横排段。
+## 
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## Era.show(Era.hbox(8).child(Era.cell("A")).child(Era.cell("B")))
+## [/codeblock]
+func build():
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", _separation)
+	box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_mark_consumed()
+	_build_child_nodes(box)
+	return apply_properties(box)
+
+
+## 段内孩子之间的间距，单位像素。
+## 
+## [param value]： 间距。
+## 
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## Era.hbox().separation(8)
+## [/codeblock]
+func separation(value: int):
+	property_setters.append(func(v: Control): v.add_theme_constant_override("separation", value))
+	return self

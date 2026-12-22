@@ -1,9 +1,9 @@
 extends Node
-## CheckGrid, 校验常驻多列格子的交互
+## 校验常驻多列格子的交互。
 ##
-## 覆盖：初始选中、点击选择项切换、禁用项点击无效、代码 set_disabled、
-## 动作项让 input 返回、input 结束后整块失效。
-## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
+## 覆盖初始选中、点击选择项切换、禁用项点击无效与代码 set_disabled。[br]
+## 覆盖动作项让 input 返回，以及 input 结束后整块失效。[br]
+## 成功时打印 CHECK OK 并退出码 0，失败时打印 CHECK FAIL 并退出码 1。
 
 const DRIVER := preload("res://tests/_drive_grid.gd")
 
@@ -34,14 +34,14 @@ func _ready() -> void:
 				failures.append("初始选中应为 [0]，实际 %s" % str(fresh))
 
 			# 点选择项 1：应选中
-			(grid.get_button(1) as Button).pressed.emit()
+			(grid.get_toggle(1) as Button).pressed.emit()
 			if not bool(grid.is_selected(1)):
 				failures.append("点击后 id 1 应该是选中")
 			if _toggled_count != 1:
 				failures.append("toggled 应发 1 次，实际 %d" % _toggled_count)
 
 			# 点禁用项 2：不应切换
-			(grid.get_button(2) as Button).pressed.emit()
+			(grid.get_toggle(2) as Button).pressed.emit()
 			if bool(grid.is_selected(2)):
 				failures.append("禁用项不该被选中")
 			if _toggled_count != 1:
@@ -49,7 +49,7 @@ func _ready() -> void:
 
 			# 代码禁用 1，再点：状态不应变
 			grid.set_disabled(1, true)
-			(grid.get_button(1) as Button).pressed.emit()
+			(grid.get_toggle(1) as Button).pressed.emit()
 			if not bool(grid.is_selected(1)):
 				failures.append("被禁用后再点不应取消选中")
 			if _toggled_count != 1:
@@ -57,7 +57,7 @@ func _ready() -> void:
 
 			# 恢复 1，再点：应取消选中
 			grid.set_disabled(1, false)
-			(grid.get_button(1) as Button).pressed.emit()
+			(grid.get_toggle(1) as Button).pressed.emit()
 			if bool(grid.is_selected(1)):
 				failures.append("再次点击后 id 1 应该取消选中")
 			if _toggled_count != 2:
@@ -66,15 +66,15 @@ func _ready() -> void:
 			# 点动作项：input 返回 9000，事件结束
 			(grid.get_button(9000) as Button).pressed.emit()
 			var tester := (EraApp.get_model(GameModel.NAME) as GameModel).character_book.find(&"test_character")
-			var life := tester.get_component(LifeComponent) as LifeComponent if tester != null else null
-			var talents := tester.get_component(TalentListComponent) as TalentListComponent if tester != null else null
-			if life == null or life.value != 9000:
-				failures.append("动作项应让 input 返回 9000，实际 %s" % (str(life.value) if life != null else "无组件"))
-			if talents == null or talents.selected != [&"0"]:
-				failures.append("结束时选中应为 [0]，实际 %s" % (
-					str(talents.selected) if talents != null else "无组件"
+			var health := tester.get_component(HealthComponent) as HealthComponent if tester != null else null
+			var talent_flags := tester.get_component(FlagTableComponent) as FlagTableComponent if tester != null else null
+			if health == null or health.value != 9000:
+				failures.append("动作项应让 input 返回 9000，实际 %s" % (str(health.value) if health != null else "无组件"))
+			if talent_flags == null or talent_flags.get_flag(&"selected_0") != 1 or talent_flags.get_flag(&"selected_1") != 0:
+				failures.append("结束时选中应为 [0]（selected_0=1 且 selected_1=0），实际 %s" % (
+					str(talent_flags.values) if talent_flags != null else "无组件"
 				))
-			if not (grid.get_button(0) as Button).disabled:
+			if not (grid.get_toggle(0) as Button).disabled:
 				failures.append("input 结束后整块应变灰失效")
 
 	if failures.is_empty():

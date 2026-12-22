@@ -1,18 +1,331 @@
 {
- "out": "E:\\MyCode\\GodotCode\\my-test\\assets\\fonts\\GEMono-SC.ttf",
- "bytes": 2136468,
+ "out": "D:\\OneDrive\\文档\\godotemueraproject-2026-11-19-03-38-42\\assets\\fonts\\GEMono-SC.ttf",
+ "bytes": 2372008,
  "upem": 1000,
  "hhea_asc": 880,
  "hhea_desc": -400,
  "lineGap": 60,
- "charset": 8733,
- "cmap": 8427,
- "missing": 310,
- "missing_chars": "‎‏‪‫‬‭‮⁥⁦⁧⁨⁩⁪⁫⁬⁭⁮⁯☄☈☊☋☌☍☔☕☘☙☚☛☠☡☢☣☤☥☧☩☪☫☬☭☮☸☽☾♃♄♅♆♇♈♉♊♋♌♍♎♏♐♑♒♓♔♕♖♗♘♙♚♛♜♝♞♟♰♱♾♿⚈⚉⚒⚓⚔⚕⚖⚗⚘⚚⚜⚝⚞⚟⚢⚣⚤⚥⚦⚧⚨⚩⚭⚮⚯⚰⚱⚳⚴⚵⚶⚷⚸⚹⚺⚻⚼⚿⛀⛁⛂⛃⛄⛅⛆⛇⛈⛉⛊⛋⛌⛍⛎⛏⛐⛑⛒⛓⛔⛕⛖⛗⛘⛙⛚⛛⛜⛝⛞⛟⛠⛡⛢⛣⛤⛥⛦⛧⛨⛩⛪⛫⛬⛰⛱⛲⛳⛴⛵⛷⛸⛹⛺⛻⛼⛽⛾⛿✀✁✃✄✅✆✇✈✉✊✋✌✍✑✒✙✛✜✞✠✡✢✣✤✥✨✩✪✫✬✭✮✯✰✲✵✻✼✾❁❂❃❄❅❆❇❈❉❊❋❍❎❏❐❑❒❓❔❕❗❛❜❝❞❟❠❡❢❣❥❦❧❨❩❪❫❲❳❴❵➕➖➗➘➙➚➛➞➟➠➧➨➩➪➫➬➭➮➯➰➱➲➳➴➵➶➷➸➹➺➻➼➽➾➿぀゗゘＀﾿￀￁￈￉￐￑￘￙￝￞￟￧￯",
- "advance_fixed_full": 156,
- "advance_fixed_half": 145,
- "advance_skipped_nonbinary": 0,
- "advance_native_kept": 2538,
+ "font_version": "Version 1.001; GEMono custom build",
+ "charset": 10811,
+ "cmap": 10370,
+ "missing": 441,
+ "missing_chars": "‎‏‪‫‬‭‮⁥⁦⁧⁨⁩⁪⁫⁬⁭⁮⁯☄☈☊☋☌☍☔☕☘☙☚☛☠☡☢☣☤☥☧☩☪☫☬☭☮☸☽☾♃♄♅♆♇♈♉♊♋♌♍♎♏♐♑♒♓♔♕♖♗♘♙♚♛♜♝♞♟♰♱♾♿⚈⚉⚒⚓⚔⚕⚖⚗⚘⚚⚜⚝⚞⚟⚢⚣⚤⚥⚦⚧⚨⚩⚭⚮⚯⚰⚱⚳⚴⚵⚶⚷⚸⚹⚺⚻⚼⚿⛀⛁⛂⛃⛄⛅⛆⛇⛈⛉⛊⛋⛌⛍⛎⛏⛐⛑⛒⛓⛔⛕⛖⛗⛘⛙⛚⛛⛜⛝⛞⛟⛠⛡⛢⛣⛤⛥⛦⛧⛨⛩⛪⛫⛬⛰⛱⛲⛳⛴⛵⛷⛸⛹⛺⛻⛼⛽⛾⛿✀✁✃✄✅✆✇✈✉✊✋✌✍✑✒✙✛✜✞✠✡✢✣✤✥✨✩✪✫✬✭✮✯✰✲✵✻✼✾❁❂❃❄❅❆❇❈❉❊❋❍❎❏❐❑❒❓❔❕❗❛❜❝❞❟❠❡❢❣❥❦❧❨❩❪❫❲❳❴❵➕➖➗➘➙➚➛➞➟➠➧➨➩➪➫➬➭➮➯➰➱➲➳➴➵➶➷➸➹➺➻➼➽➾➿⬲⬴⬵⬶⬷⬸⬹⬺⬻⬼⬽⬾⬿⭀⭁⭂⭃⭄⭇⭈⭉⭊⭋⭌⭎⭏⭖⭗⭙⭚⭛⭜⭝⭞⭟⭴⭵⭶⭷⭸⭹⮈⮉⮊⮋⮌⮍⮎⮏⮐⮑⮒⮓⮔⮖⮗⮘⮙⮚⮛⮜⮝⮞⮟⮠⮡⮢⮣⮤⮥⮦⮧⮨⮩⮪⮫⮬⮭⮮⮯⮰⮱⮲⮳⮴⮵⮶⮷⮹⮽⮾⮿⯉⯐⯑⯓⯔⯕⯖⯗⯘⯙⯚⯛⯜⯝⯞⯟⯠⯡⯢⯣⯤⯥⯦⯧⯰⯱⯲⯳⯴⯵⯶⯷⯸⯹⯺⯻⯼⯽⯿぀゗゘＀﾿￀￁￈￉￐￑￘￙￝￞￟￧￯",
+ "blocks": [
+  {
+   "block": "U+2B00-U+2BFF",
+   "name": "Miscellaneous Symbols and Arrows",
+   "mode": "declared",
+   "cps": 256,
+   "present": 125,
+   "missing": 131,
+   "in_font": 125
+  },
+  {
+   "block": "U+2070-U+209F",
+   "name": "Superscripts and Subscripts",
+   "mode": "present",
+   "cps": 48,
+   "present": 42,
+   "missing": 6,
+   "in_font": 42
+  },
+  {
+   "block": "U+20A0-U+20CF",
+   "name": "Currency Symbols",
+   "mode": "present",
+   "cps": 48,
+   "present": 23,
+   "missing": 25,
+   "in_font": 23
+  },
+  {
+   "block": "U+20D0-U+20FF",
+   "name": "Combining Diacritical Marks for Symbols",
+   "mode": "present",
+   "cps": 48,
+   "present": 16,
+   "missing": 32,
+   "in_font": 16
+  },
+  {
+   "block": "U+2100-U+214F",
+   "name": "Letterlike Symbols",
+   "mode": "present",
+   "cps": 80,
+   "present": 55,
+   "missing": 25,
+   "in_font": 55
+  },
+  {
+   "block": "U+2150-U+218F",
+   "name": "Number Forms",
+   "mode": "present",
+   "cps": 64,
+   "present": 59,
+   "missing": 5,
+   "in_font": 59
+  },
+  {
+   "block": "U+2200-U+22FF",
+   "name": "Mathematical Operators",
+   "mode": "present",
+   "cps": 256,
+   "present": 256,
+   "missing": 0,
+   "in_font": 256
+  },
+  {
+   "block": "U+2300-U+23FF",
+   "name": "Miscellaneous Technical",
+   "mode": "present",
+   "cps": 256,
+   "present": 170,
+   "missing": 86,
+   "in_font": 170
+  },
+  {
+   "block": "U+2400-U+243F",
+   "name": "Control Pictures",
+   "mode": "present",
+   "cps": 64,
+   "present": 40,
+   "missing": 24,
+   "in_font": 40
+  },
+  {
+   "block": "U+2440-U+245F",
+   "name": "Optical Character Recognition",
+   "mode": "present",
+   "cps": 32,
+   "present": 0,
+   "missing": 32,
+   "in_font": 0
+  },
+  {
+   "block": "U+27C0-U+27EF",
+   "name": "Miscellaneous Mathematical Symbols-A",
+   "mode": "present",
+   "cps": 48,
+   "present": 16,
+   "missing": 32,
+   "in_font": 16
+  },
+  {
+   "block": "U+27F0-U+27FF",
+   "name": "Supplemental Arrows-A",
+   "mode": "present",
+   "cps": 16,
+   "present": 15,
+   "missing": 1,
+   "in_font": 15
+  },
+  {
+   "block": "U+2800-U+28FF",
+   "name": "Braille Patterns",
+   "mode": "present",
+   "cps": 256,
+   "present": 256,
+   "missing": 0,
+   "in_font": 256
+  },
+  {
+   "block": "U+2900-U+297F",
+   "name": "Supplemental Arrows-B",
+   "mode": "present",
+   "cps": 128,
+   "present": 46,
+   "missing": 82,
+   "in_font": 46
+  },
+  {
+   "block": "U+2980-U+29FF",
+   "name": "Miscellaneous Mathematical Symbols-B",
+   "mode": "present",
+   "cps": 128,
+   "present": 54,
+   "missing": 74,
+   "in_font": 54
+  },
+  {
+   "block": "U+2A00-U+2AFF",
+   "name": "Supplemental Mathematical Operators",
+   "mode": "present",
+   "cps": 256,
+   "present": 122,
+   "missing": 134,
+   "in_font": 122
+  },
+  {
+   "block": "U+2E00-U+2E7F",
+   "name": "Supplemental Punctuation",
+   "mode": "present",
+   "cps": 126,
+   "present": 39,
+   "missing": 87,
+   "in_font": 39
+  },
+  {
+   "block": "U+FE50-U+FE6F",
+   "name": "Small Form Variants",
+   "mode": "present",
+   "cps": 32,
+   "present": 26,
+   "missing": 6,
+   "in_font": 26
+  },
+  {
+   "block": "U+1F000-U+1F02F",
+   "name": "Mahjong Tiles",
+   "mode": "present",
+   "cps": 48,
+   "present": 0,
+   "missing": 48,
+   "in_font": 0
+  },
+  {
+   "block": "U+1F030-U+1F09F",
+   "name": "Domino Tiles",
+   "mode": "present",
+   "cps": 112,
+   "present": 0,
+   "missing": 112,
+   "in_font": 0
+  },
+  {
+   "block": "U+1F0A0-U+1F0FF",
+   "name": "Playing Cards",
+   "mode": "present",
+   "cps": 96,
+   "present": 0,
+   "missing": 96,
+   "in_font": 0
+  },
+  {
+   "block": "U+1F100-U+1F1FF",
+   "name": "Enclosed Alphanumeric Supplement",
+   "mode": "present",
+   "cps": 256,
+   "present": 174,
+   "missing": 82,
+   "in_font": 174
+  },
+  {
+   "block": "U+1F200-U+1F2FF",
+   "name": "Enclosed Ideographic Supplement",
+   "mode": "present",
+   "cps": 256,
+   "present": 58,
+   "missing": 198,
+   "in_font": 58
+  },
+  {
+   "block": "U+1F300-U+1F5FF",
+   "name": "Miscellaneous Symbols and Pictographs",
+   "mode": "present",
+   "cps": 768,
+   "present": 35,
+   "missing": 733,
+   "in_font": 35
+  },
+  {
+   "block": "U+1F600-U+1F64F",
+   "name": "Emoticons",
+   "mode": "present",
+   "cps": 80,
+   "present": 5,
+   "missing": 75,
+   "in_font": 5
+  },
+  {
+   "block": "U+1F650-U+1F67F",
+   "name": "Ornamental Dingbats",
+   "mode": "present",
+   "cps": 48,
+   "present": 0,
+   "missing": 48,
+   "in_font": 0
+  },
+  {
+   "block": "U+1F680-U+1F6FF",
+   "name": "Transport and Map Symbols",
+   "mode": "present",
+   "cps": 128,
+   "present": 0,
+   "missing": 128,
+   "in_font": 0
+  },
+  {
+   "block": "U+1F700-U+1F77F",
+   "name": "Alchemical Symbols",
+   "mode": "present",
+   "cps": 128,
+   "present": 0,
+   "missing": 128,
+   "in_font": 0
+  },
+  {
+   "block": "U+1F780-U+1F7FF",
+   "name": "Geometric Shapes Extended",
+   "mode": "present",
+   "cps": 128,
+   "present": 64,
+   "missing": 64,
+   "in_font": 64
+  },
+  {
+   "block": "U+1F800-U+1F8FF",
+   "name": "Supplemental Arrows-C",
+   "mode": "present",
+   "cps": 256,
+   "present": 61,
+   "missing": 195,
+   "in_font": 61
+  },
+  {
+   "block": "U+1F900-U+1F9FF",
+   "name": "Supplemental Symbols and Pictographs",
+   "mode": "present",
+   "cps": 256,
+   "present": 0,
+   "missing": 256,
+   "in_font": 0
+  },
+  {
+   "block": "U+1FA00-U+1FA6F",
+   "name": "Chess Symbols",
+   "mode": "present",
+   "cps": 112,
+   "present": 0,
+   "missing": 112,
+   "in_font": 0
+  },
+  {
+   "block": "U+1FA70-U+1FAFF",
+   "name": "Symbols and Pictographs Extended-A",
+   "mode": "present",
+   "cps": 144,
+   "present": 0,
+   "missing": 144,
+   "in_font": 0
+  },
+  {
+   "block": "U+1FB00-U+1FBFF",
+   "name": "Symbols for Legacy Computing",
+   "mode": "present",
+   "cps": 256,
+   "present": 235,
+   "missing": 21,
+   "in_font": 235
+  }
+ ],
+ "excluded_codepoints": [
+  "U+2E3A",
+  "U+2E3B"
+ ],
+ "advance_fixed_full": 179,
+ "advance_fixed_half": 157,
+ "advance_skipped_nonbinary": 1,
+ "advance_native_kept": 4076,
  "notdef_full_width": true,
  "bad_advances": [],
  "bad_advance_count": 0,
@@ -35,8 +348,10 @@
  "name": {
   "1": "GE Mono SC",
   "4": "GE Mono SC",
+  "5": "Version 1.001; GEMono custom build",
   "6": "GEMonoSC-Regular",
   "13": "SIL Open Font License"
  },
- "charset_txt": "E:\\MyCode\\GodotCode\\my-test\\tools\\font\\charset.txt"
+ "charset_txt": "D:\\OneDrive\\文档\\godotemueraproject-2026-11-19-03-38-42\\tools\\font\\charset.txt",
+ "charset_missing_txt": "D:\\OneDrive\\文档\\godotemueraproject-2026-11-19-03-38-42\\tools\\font\\charset_missing.txt"
 }

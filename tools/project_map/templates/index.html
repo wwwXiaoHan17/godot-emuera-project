@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Era 项目结构 · {{ data.project_name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">▚</span>
+    <div class="brand-text">
+      <h1>项目结构</h1>
+      <p class="brand-sub" id="brandSub"></p>
+    </div>
+  </div>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="视图">
+    <button class="tab is-active" role="tab" data-tab="layers" aria-selected="true"><span class="tab-no">01</span>分层</button>
+    <button class="tab" role="tab" data-tab="tree" aria-selected="false"><span class="tab-no">02</span>目录树</button>
+    <button class="tab" role="tab" data-tab="chains" aria-selected="false"><span class="tab-no">03</span>运行时链路</button>
+    <button class="tab" role="tab" data-tab="manifests" aria-selected="false"><span class="tab-no">04</span>内容清单</button>
+  </nav>
+
+  <div class="tools">
+    <div class="search-wrap">
+      <input id="search" class="search" type="search" autocomplete="off" spellcheck="false"
+             placeholder="搜索 类 / 文件 / 清单 id    （/ 聚焦）" aria-label="搜索">
+      <div id="searchResults" class="search-results" hidden></div>
+    </div>
+    <button id="themeToggle" class="tool-btn" title="切换深/浅色（T）" aria-label="切换主题">◐</button>
+    <button id="rescan" class="tool-btn" title="重新扫描（R）" aria-label="重新扫描">⟳</button>
+  </div>
+</header>
+
+<main class="main">
+  <!-- 01 分层 -->
+  <section class="panel is-active" id="panel-layers" role="tabpanel" aria-label="分层">
+    <div class="stats" id="stats"></div>
+    <div class="issue-strip" id="issueStrip"></div>
+    <div class="layer-header">
+      <div>
+        <h2 class="section-title">QF 分层与目录骨架</h2>
+        <p class="section-sub">点类节点看依赖（实线 = preload 硬依赖，虚线 = 类名引用）；点目录看文件清单。</p>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><i class="dot accent"></i>正常 / 主色</span>
+        <span class="legend-item"><i class="dot amber"></i>迁移中 / 注意</span>
+        <span class="legend-item"><i class="dot red"></i>已知断链</span>
+        <span class="legend-item"><i class="dot gray"></i>第三方 / 历史</span>
+        <span class="legend-item"><i class="line solid"></i>preload 硬依赖</span>
+        <span class="legend-item"><i class="line dashed"></i>类名引用</span>
+      </div>
+    </div>
+    <div class="layer-stack" id="layerStack">
+      <svg class="edge-layer" id="edgeLayer" aria-hidden="true"></svg>
+    </div>
+  </section>
+
+  <!-- 02 目录树 -->
+  <section class="panel" id="panel-tree" role="tabpanel" aria-label="目录树">
+    <div class="tree-layout">
+      <div class="tree-pane">
+        <div class="pane-head">
+          <h2 class="section-title">目录树</h2>
+          <div class="pane-tools">
+            <button class="mini-btn" id="treeExpand">全部展开</button>
+            <button class="mini-btn" id="treeCollapse">全部收起</button>
+          </div>
+        </div>
+        <div class="tree" id="tree"></div>
+      </div>
+      <div class="detail-pane" id="treeDetail">
+        <p class="empty-hint">选一个文件看详情（行数 / 修改时间 / 引用关系 / 源码预览）。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 运行时链路 -->
+  <section class="panel" id="panel-chains" role="tabpanel" aria-label="运行时链路">
+    <div class="section-head">
+      <h2 class="section-title">运行时链路</h2>
+      <p class="section-sub">四条主链：启动 / 口上播放 / F12 调试 / 存档。点步骤看文件。</p>
+    </div>
+    <div class="chain-grid" id="chainGrid"></div>
+  </section>
+
+  <!-- 04 内容清单 -->
+  <section class="panel" id="panel-manifests" role="tabpanel" aria-label="内容清单">
+    <div class="section-head">
+      <h2 class="section-title">内容清单（KIND / DIR / ENTRIES）</h2>
+      <p class="section-sub">三份清单是内容 id 的唯一真相；读取、查询、扫目录统一走 ContentManifestReader。</p>
+    </div>
+    <div class="manifest-grid" id="manifestGrid"></div>
+    <div class="manifest-flow">
+      <div class="flow-node" id="flowReader"></div>
+      <div class="flow-node" id="flowCheck"></div>
+    </div>
+  </section>
+</main>
+
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="详情">
+  <div class="drawer-head">
+    <span class="drawer-kicker" id="drawerKicker">详情</span>
+    <button class="tool-btn" id="drawerClose" aria-label="关闭">×</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<footer class="footer">
+  <span id="footMeta">扫描中…</span>
+  <span class="foot-sep">·</span>
+  <span>只读扫描，数据每 3 秒可刷新</span>
+</footer>
+
+<script>window.__MAP__ = {{ data|tojson }};</script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

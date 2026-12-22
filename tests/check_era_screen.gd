@@ -1,8 +1,8 @@
 extends Node
-## CheckEraScreen, 校验常驻壳 EraScreen
+## 校验常驻壳 EraScreen。
 ##
-## 覆盖：追加行、行数上限裁剪、清屏、滚动归零、按宽度算分割线字数。
-## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
+## 覆盖追加行、行数上限裁剪、清屏、滚动归零，以及按宽度计算分割线字数。[br]
+## 成功时打印 CHECK OK 并退出码 0，失败时打印 CHECK FAIL 并退出码 1。
 
 const EraScreenScene := preload("res://scripts/engine/ui/era_screen.tscn")
 const TEST_SIZE := Vector2(1152, 648)
@@ -33,7 +33,7 @@ func _ready() -> void:
 	if screen.row_count() != 500:
 		failures.append("超过上限后应剩 500 行，实际 %d" % screen.row_count())
 
-	# 3) 按宽度算分割线字数：窄符号（╍ 8px）应比全角（■ 16px）多
+	# 3) 按宽度算分割线字数：窄符号 ╍ 宽 8px，应比全角符号 ■ 的 16px 更多
 	var count_thin: int = screen.text_char_count("╍")
 	var count_wide: int = screen.text_char_count("■")
 	if count_thin <= 0 or count_wide <= 0:

@@ -1,15 +1,23 @@
-extends "res://scripts/engine/ui/builders/era_node_builder.gd"
-## EraPanelBuilder，单个 EraFlet 面板 builder（[code]Era.panel[/code] 的产物；
-## 只能作为 [code]Era.panels[/code] 的孩子）。
-##
-## 数据字典：[code]{x:int, y:int, w:int, h:int, rows:int, items:Array}[/code]
-## （不带 kind，与 begin_panel / end_panel 现产一致）；items 数据视图 = 孩子的
-## [method to_item] 按序，真正提交时 Era 会把格子 / 面板孩子换成节点形态。
+class_name EraPanelBuilder extends AbstractEraNodeBuilder
+## 单个绝对定位面板 builder。
+## 
+## 由 [code]Era.panel[/code] 产出，产物是一个按坐标摆放的 [PanelContainer]。[br]
+## 高度由内容撑出来，不再按声明的行数算。
+## 
+## [param rows] 参数保留在签名里，已经废弃，不参与任何计算。
+
+## 面板内容竖排时的行距。
+const LINE_GAP := 4.0
+
+## 以前按声明行数算整块高度用的常量，高度改成内容自量后不再参与计算。
+# const LINE_PITCH := 26.0
 
 var _x: int
 var _y: int
 var _w: int
+## 声明的高度。高度改成内容自量后不参与计算，只保留字段。
 var _h: int
+## 声明的行数。已经废弃，不参与任何计算。
 var _rows: int
 
 
@@ -21,9 +29,26 @@ func _init(x: int, y: int, width: int, height: int, rows: int) -> void:
 	_rows = rows
 
 
-func to_item() -> Dictionary:
-	var items: Array = []
-	for child in child_builders:
-		var c: Variant = child
-		items.append(c.to_item())
-	return {"x": _x, "y": _y, "w": _w, "h": _h, "rows": _rows, "items": items}
+## 造一个绝对定位面板。
+## 
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## Era.show(Era.panels().child(Era.panel(0, 0, 200, 60, 2).child(Era.cell("内容"))))
+## [/codeblock]
+## 
+## [color=#98FB98][i]ⓘNotice：高度由内容撑出来。[param rows] 只留在签名里，不参与计算。[/i][/color]
+func build():
+	var frame := PanelContainer.new()
+	frame.position = Vector2(_x, _y)
+	# 以前这里按 width 与 height 一起定死面板大小，高度改成内容自量后只留宽度。
+	# frame.custom_minimum_size = Vector2(_w, _h)
+	frame.custom_minimum_size = Vector2(_w, 0.0)
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	frame.mouse_filter = Control.MOUSE_FILTER_PASS
+	var box := VBoxContainer.new()
+	box.name = "Content"
+	box.add_theme_constant_override("separation", int(LINE_GAP))
+	frame.add_child(box)
+	_mark_consumed()
+	_build_child_nodes(box)
+	return apply_properties(frame)

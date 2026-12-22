@@ -1,13 +1,11 @@
 extends Node
-## 校验 Task 1
-## 
-## 调色板 Resource、游戏状态 Resource、事件基类。
-## [br][br]
-## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
+## 校验调色板与游戏状态这两个基础部件。
+##
+## 调色板与游戏状态都是 Resource。[br]
+## 成功时打印 CHECK OK 并退出码 0，失败时打印 CHECK FAIL 并退出码 1。
 
 const PaletteScript := preload("res://scripts/engine/ui/era_palette.gd")
 const StateScript := preload("res://scripts/engine/data/game_snapshot.gd")
-const EventScript := preload("res://scripts/engine/narrative/era_event.gd")
 
 
 func _ready() -> void:
@@ -35,12 +33,6 @@ func _ready() -> void:
 		failures.append("GameSnapshot.character_book 不应为 null")
 	elif state.character_book.characters.size() != 0:
 		failures.append("GameSnapshot.character_book 初始应为空")
-
-	# 3) 事件基类：run() 返回 null（流程结束）
-	var event: RefCounted = EventScript.new()
-	var next: Variant = event.run()
-	if next != null:
-		failures.append("EraEvent 基类 run() 应返回 null")
 
 	if failures.is_empty():
 		print("CHECK OK")

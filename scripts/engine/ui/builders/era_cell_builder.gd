@@ -1,9 +1,8 @@
-extends "res://scripts/engine/ui/builders/era_node_builder.gd"
-## EraCellBuilder，纯文字格 builder（[code]Era.cell[/code] 的产物）。
-##
-## 数据字典：[code]{kind:"cell", text:String, color:Color, align:int}[/code]，
-## 与 [code]Era.print_cell[/code] 容器里现产的一致（color 由工厂按 [code]_style_color[/code]
-## 同表换算后传入）。
+class_name EraCellBuilder extends AbstractEraNodeBuilder
+## 纯文字格 builder。
+## 
+## 由 [code]Era.cell[/code] 产出，产物是一个 [Label]。[br]
+## 不可点、不带编号，用于表头、状态面板和一行里的文字。
 
 var _text: String
 var _color: Color
@@ -16,5 +15,31 @@ func _init(text: String, color: Color, align: int) -> void:
 	_align = align
 
 
-func to_item() -> Dictionary:
-	return {"kind": "cell", "text": _text, "color": _color, "align": _align}
+## 造一个文字格。
+## 
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## Era.show(Era.grid(2).child(Era.cell("姓名")))
+## [/codeblock]
+func build():
+	var label := Label.new()
+	label.text = _text
+	label.horizontal_alignment = _align as HorizontalAlignment
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.add_theme_color_override("font_color", _color)
+	_mark_consumed()
+	return apply_properties(label)
+
+
+## 自动换行方式，直接用 Godot 的 [enum TextServer.AutowrapMode]。
+## 
+## [param mode]： 例如 [code]TextServer.AUTOWRAP_WORD_SMART[/code]。
+## 
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## Era.cell("很长的一段话").max_size(390, -1).autowrap(TextServer.AUTOWRAP_WORD_SMART)
+## [/codeblock]
+func autowrap(mode: int):
+	property_setters.append(func(v: Control): v.autowrap_mode = mode)
+	return self

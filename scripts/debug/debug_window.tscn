@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://bds4w1g0uksaw"]
+
+[ext_resource type="Script" uid="uid://cnkabnk3try3p" path="res://scripts/debug/debug_window.gd" id="1_window"]
+
+[node name="DebugWindow" type="Window" unique_id=1032818576]
+oversampling_override = 1.0
+script = ExtResource("1_window")

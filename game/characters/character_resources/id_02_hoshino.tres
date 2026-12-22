@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Character" format=3 uid="uid://cxqao3py23q6f"]
+
+[ext_resource type="Script" uid="uid://bnqqeoa04ywiv" path="res://scripts/engine/character/era_character_component.gd" id="1_g3y6m"]
+[ext_resource type="Script" uid="uid://d015ph86slkyg" path="res://game/characters/character_components/character_kojo_components/hoshino_02_kojo_component.gd" id="2_qp7ci"]
+[ext_resource type="Script" uid="uid://vugf6mjds2ur" path="res://scripts/engine/character/character.gd" id="3_sjies"]
+
+[sub_resource type="Resource" id="Resource_xtpaf"]
+script = ExtResource("2_qp7ci")
+metadata/_custom_type_script = "uid://d015ph86slkyg"
+
+[resource]
+script = ExtResource("3_sjies")
+registry_str = &"Hoshino"
+display_name = "小鸟游 星野"
+call_name = "星野"
+components = Array[ExtResource("1_g3y6m")]([SubResource("Resource_xtpaf")])
+metadata/_custom_type_script = "uid://vugf6mjds2ur"

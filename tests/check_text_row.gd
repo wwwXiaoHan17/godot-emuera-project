@@ -1,11 +1,11 @@
 extends Node
-## CheckTextRow, 校验 TextRow
+## 校验 TextRow 行部件。
 ##
-## 覆盖三种情况：
-## 1. 普通文字 → Label 可见、RichTextLabel 隐藏；
-## 2. 含 BBCode → RichTextLabel 可见、行内标签保留；
-## 3. 对齐（Label 与 BBCode 两个分支）。
-## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
+## 覆盖三种情况。[br]
+## 普通文字时 Label 可见、RichTextLabel 隐藏。[br]
+## 含 BBCode 时 RichTextLabel 可见，行内标签保留。[br]
+## 对齐分 Label 与 BBCode 两个分支。[br]
+## 成功时打印 CHECK OK 并退出码 0，失败时打印 CHECK FAIL 并退出码 1。
 
 const TextRowScene := preload("res://scripts/engine/ui/rows/text_row.tscn")
 

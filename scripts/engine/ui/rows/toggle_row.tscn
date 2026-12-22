@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://c6p13v22tgw1t" path="res://scripts/engine/ui/rows/toggle_row.gd" id="1_row"]
+
+[node name="ToggleRow" type="Button"]
+offset_right = 8.0
+offset_bottom = 8.0
+focus_mode = 0
+flat = true
+script = ExtResource("1_row")

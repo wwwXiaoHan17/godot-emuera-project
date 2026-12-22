@@ -32,3 +32,21 @@ SWITCH REUSLT:
 你提出的问题，严禁使用晦涩难懂的奇怪语言，比如“门禁”、“门”等非常拗口的语言词汇。尽量换成简单且易理解的词汇。
 
 同时我的Godot水平算是新手程度。
+
+## PART 2
+
+本项目的所有注释都禁止指明、提到某个PLAN的要求。
+
+```GDScript
+class_name SaveManager
+extends RefCounted
+## SaveManager, JSON 存档读写（兼容门面，静态工具）
+##
+## S3 起读写逻辑迁入 [SaveUtility]（QFramework Utility 层，挂在 [EraArchitecture] 上，
+## 全局 [code]EraArchitecture.instance.get_utility(SaveUtility.NAME)[/code]）；本类保留旧静态 API
+## 作门面，内部转调 Utility。新代码请用 Utility / Command：
+## [codeblock]
+## ...
+```
+
+此处就提到了S3。这样写一点也不专业，只会污染注释，让加重用户的理解成本。减少类似的用词。

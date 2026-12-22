@@ -1,15 +1,34 @@
 extends VBoxContainer
-## AsciiMapRow，eraTW 风格彩色字符画（方案 A）
+## eraTW 风格的彩色字符画。
 ##
-## 一行 = 一个 [HBoxContainer]（间距 0），按“数字”切段：
-## - 非数字段 = [RichTextLabel]：逐字上色，宽度按主题字体的实际字形宽度累加；
-## - 数字段 = [Button]：真按钮，点击发 [signal picked]（编号就是数字本身）。
-## [br][br]
-## 行与行之间留 4px，让行距和文字行一致（22px 行高 + 4px 间距 = 26px 行距）。
-## 宽度全部实测，所以全角/半角混排也能拼回原来的格子。
+## 属于 UI 行部件，整块是一个 [VBoxContainer]。
+##
+## 一行对应一个 [HBoxContainer]，间距为 0，按数字切段。[br]
+## 非数字段用 [RichTextLabel]，逐字上色，宽度按主题字体的实际字形宽度累加。[br]
+## 数字段用 [Button]，是真按钮，点击后发出 [signal picked]，编号就是数字本身。
+##
+## 行与行之间留 4px，让行距和文字行一致。文字行高 22px，加 4px 间距得到 26px 行距。[br]
+## 宽度全部实测，所以全角和半角混排也能拼回原来的格子。
 
-## 地图上的数字按钮被点了，[param id] 是数字本身（例如 06 → 6）。
+## 地图上的数字按钮被点击，[param id] 是数字本身。例如按下 06 时得到 6。
 signal picked(id: int)
+
+## 字符画里的数字按钮。实现按钮协议，编号就是数字本身。
+class MapButton extends Button:
+	var _era_id := -1
+
+	func era_button_id() -> int:
+		return _era_id
+
+	func is_button_active(id: int) -> bool:
+		return id == _era_id and is_visible_in_tree() and not disabled
+
+	func era_set_disabled(value: bool) -> void:
+		disabled = value
+
+	func make_inert() -> void:
+		disabled = true
+		modulate = Color(1, 1, 1, 0.45)
 
 const FontGuard := preload("res://scripts/engine/ui/font_guard.gd")
 
@@ -18,7 +37,7 @@ const ROW_SEPARATION := 4
 ## 没有指定默认色时的文字颜色。
 const DEFAULT_COLOR := Color(0.78, 0.78, 0.78)
 
-## eraTW 季节色/名字色的近似值（原型固定表；正式版应由季节系统给）。
+## eraTW 季节色和名字色的近似值。原型用固定表，正式版应由季节系统给。
 const NAMED_COLORS := {
 	"white": Color(1, 1, 1),
 	"black": Color(0, 0, 0),
@@ -47,10 +66,28 @@ var _ids: Array[int] = []
 
 
 ## 构建整块地图。
-## [br][br]
-## [param rows] 每行一个字符串；[param color_rows] 每行一个逗号分隔的颜色标记：
-## [code]""[/code] 沿用上一格、[code]"def"[/code] / [code]"0"[/code] 默认色、
-## [code]"0xRRGGBB"[/code] 具体颜色、其他名字查 [constant NAMED_COLORS]。
+##
+## [param rows]： 每行一个字符串，数字段会变成可点的按钮，其他段逐字上色。
+##
+## [param color_rows]： 每行一个逗号分隔的颜色标记。[br]
+## [code]""[/code] 表示沿用上一格。[br]
+## [code]"def"[/code] 和 [code]"0"[/code] 表示默认色。[br]
+## [code]"0xRRGGBB"[/code] 表示具体颜色。[br]
+## 其他名字去 [constant NAMED_COLORS] 里查。
+##
+## [param default_color]： 没有指定颜色时的文字颜色，默认是 [constant DEFAULT_COLOR]。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## const MAP_ROW_SCENE := preload("res://scripts/engine/ui/rows/ascii_map_row.tscn")
+## var map: Variant = MAP_ROW_SCENE.instantiate()
+## add_child(map)
+## map.setup(["01 02"], ["", ""])
+## [/codeblock]
+##
+## [color=yellow][i]⚠︎Warning： 拿不到主题字体时只推一条警告并停止建行，地图不会显示。[/i][/color]
+##
+## [color=yellow][i]⚠︎Warning： 整块只建一次，重复调用会在同一块里再建一套行。[/i][/color]
 func setup(rows: Array, color_rows: Array, default_color: Color = DEFAULT_COLOR) -> void:
 	_default_color = default_color
 	_current_color = default_color
@@ -66,14 +103,36 @@ func setup(rows: Array, color_rows: Array, default_color: Color = DEFAULT_COLOR)
 		_build_row(str(rows[i]), str(color_rows[i]))
 
 
-## 已经建好的按钮编号（升序）。
+## 已经建好的按钮编号，按升序排列。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## const MAP_ROW_SCENE := preload("res://scripts/engine/ui/rows/ascii_map_row.tscn")
+## var map: Variant = MAP_ROW_SCENE.instantiate()
+## add_child(map)
+## map.setup(["01 02"], ["", ""])
+## var ids: Array[int] = map.button_ids()
+## [/codeblock]
 func button_ids() -> Array[int]:
 	var result := _ids.duplicate()
 	result.sort()
 	return result
 
 
-## 校验用：按编号取按钮节点。
+## 校验用，按编号取按钮节点。
+##
+## [param id]： 数字按钮的编号，就是字符画里的数字本身。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## const MAP_ROW_SCENE := preload("res://scripts/engine/ui/rows/ascii_map_row.tscn")
+## var map: Variant = MAP_ROW_SCENE.instantiate()
+## add_child(map)
+## map.setup(["01 02"], ["", ""])
+## var button: Variant = map.get_button(1)
+## [/codeblock]
+##
+## [color=red][i]✗Error: 编号不存在时返回 [code]null[/code]。[/i][/color]
 func get_button(id: int) -> Variant:
 	var index := _ids.find(id)
 	if index < 0:
@@ -81,7 +140,16 @@ func get_button(id: int) -> Variant:
 	return _buttons[index]
 
 
-## 输入结束后由引擎调用：地图上的按钮全部失效（跟别的行部件一致）。
+## 输入结束后由引擎调用，地图上的按钮全部失效，跟别的行部件一致。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## const MAP_ROW_SCENE := preload("res://scripts/engine/ui/rows/ascii_map_row.tscn")
+## var map: Variant = MAP_ROW_SCENE.instantiate()
+## add_child(map)
+## map.setup(["01 02"], ["", ""])
+## map.make_inert()
+## [/codeblock]
 func make_inert() -> void:
 	for button in _buttons:
 		button.disabled = true
@@ -89,7 +157,7 @@ func make_inert() -> void:
 
 # ---------- 内部 ----------
 
-## 把一行拆成“数字段 / 非数字段”再分别建控件。
+## 把一行拆成数字段和非数字段，再分别建控件。
 func _build_row(text: String, color_csv: String) -> void:
 	FontGuard.check(self, text)
 	var tokens := color_csv.split(",")
@@ -154,7 +222,8 @@ func _add_button(row: HBoxContainer, digits: String, tokens: PackedStringArray, 
 		width += _char_width(digits[k])
 
 	var value := int(digits)
-	var button := Button.new()
+	var button := MapButton.new()
+	button._era_id = value
 	button.name = "MapButton%d" % value
 	button.flat = true
 	button.focus_mode = Control.FOCUS_NONE
@@ -175,7 +244,7 @@ func _on_pressed(id: int) -> void:
 	picked.emit(id)
 
 
-## 解析一格颜色；[code]""[/code] 表示沿用上一格。
+## 解析一格颜色。[code]""[/code] 表示沿用上一格。
 func _resolve_color(tokens: PackedStringArray, index: int) -> Color:
 	if index >= tokens.size():
 		return _current_color
@@ -211,7 +280,7 @@ func _is_digit(ch: String) -> bool:
 	return ch.length() == 1 and ch >= "0" and ch <= "9"
 
 
-## BBCode 里 "[code][[/code]" 要写成 [code][lb][/code]；地图的字符画里暂时没有别的特殊字符。
+## BBCode 里的 [code][[/code] 要写成 [code][lb][/code]。地图的字符画里暂时没有别的特殊字符。
 func _escape_char(ch: String) -> String:
 	if ch == "[":
 		return "[lb]"

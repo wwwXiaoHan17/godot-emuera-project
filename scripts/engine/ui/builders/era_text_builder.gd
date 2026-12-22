@@ -1,14 +1,31 @@
-extends "res://scripts/engine/ui/builders/era_node_builder.gd"
-## EraTextBuilder，文字行 builder（[code]Era.text[/code] 的产物）。
-##
-## 数据字典：[code]{kind:"text", text:String, color:Color, align:int}[/code]，
-## 与 [code]Era.print[/code] 顶层 / 容器里现产的一致（color 由 [code]Era.text[/code]
-## 工厂按 [code]_style_color[/code] 同表换算后传入）。
+class_name EraTextBuilder extends AbstractEraNodeBuilder
+## 文字行 builder。
+## 
+## 由 [code]Era.text[/code] 产出，产物是文字行部件。
 
+const TEXT_ROW_SCENE := preload("res://scripts/engine/ui/rows/text_row.tscn")
+
+# private 
 var _text: String
 var _color: Color
 var _align: int
 
+# public 
+var text: String:
+	set(value):
+		_text = value
+		text = _text
+	get:
+		return _text
+var color: Color:
+	set(value):
+		_color = value
+		color = _color
+	get:
+		return _color
+var align: int:
+	get:
+		return _align
 
 func _init(text: String, color: Color, align: int) -> void:
 	_text = text
@@ -16,5 +33,14 @@ func _init(text: String, color: Color, align: int) -> void:
 	_align = align
 
 
-func to_item() -> Dictionary:
-	return {"kind": "text", "text": _text, "color": _color, "align": _align}
+## 造一行文字。
+## 
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## Era.show(Era.text("你好"))
+## [/codeblock]
+func build():
+	var row: Variant = TEXT_ROW_SCENE.instantiate()
+	row.setup(_text, _color, _align)
+	_mark_consumed()
+	return apply_properties(row)

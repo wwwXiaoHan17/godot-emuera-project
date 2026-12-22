@@ -1,47 +1,64 @@
 class_name CharacterBook
 extends Resource
-## CharacterBook, 角色表（id → 角色）
+## 角色表，以 id 为键。
 ##
-## 多角色游戏的运行时角色集合。角色实例直接挂在 [member characters] 里，
-## 运行时按 id 线性查找（角色数量是几十级，不需要哈希表）。
-## 增删/换主角通过 [signal character_added] / [signal character_removed] /
-## [signal protagonist_changed] 通知外界；JSON 存档口径走
-## [method to_save_dict] / [method apply_save_dict]（[SaveUtility] 使用）。
+## 多角色游戏的运行时角色集合。角色实例直接挂在 [member characters] 里。[br]
+## 运行时按 id 线性查找，角色数量只有几十级，不需要哈希表。[br]
+## 增删和换主角通过 [signal character_added] / [signal character_removed] /[br]
+## [signal protagonist_changed] 通知外界。JSON 存档走[br]
+## [method to_save_dict] / [method apply_save_dict]，由 [SaveUtility] 使用。
 
-## 角色加入后发出（[param character] 是新加入的实例；同 id 替换时先发被替换者的 character_removed）。
+## 角色加入后发出。参数 [param character] 是新加入的实例。[br]
+## 同 id 替换时，先发被替换者的 character_removed。
 signal character_added(character: Character)
-## 角色被移除后发出（[method remove]、同 id 替换）。
+## 角色被移除后发出。触发来源是 [method remove] 或同 id 替换。
 signal character_removed(character: Character)
-## 主角改绑后发出（[param old_id] → [param new_id]；见 [method set_protagonist]）。
+## 主角改绑后发出。参数是旧 id 和新 id，见 [method set_protagonist]。
 signal protagonist_changed(old_id: StringName, new_id: StringName)
 
-## 角色组件字段值变化时转发（R2 事件链中段）：由 [method add] 接上、
-## [method remove] 断开的 [signal Character.component_changed] 汇聚而来；
+## 角色组件字段值变化时转发。这是事件链的中段，由 [method add] 接上、[br]
+## [method remove] 断开的 [signal Character.component_changed] 汇聚而来；[br]
 ## GameModel 订阅本信号再转成 EasyEvent character_changed_event。
-signal character_changed(character: Character, component: CharacterComponent, field: StringName, old_value: Variant, new_value: Variant)
+signal character_changed(character: Character, component: EraCharacterComponent, field: StringName, old_value: Variant, new_value: Variant)
 
 ## to_save_dict 里存放组件静态资源引用的保留键。
 const STATIC_REFS_KEY := "__static_refs__"
-## to_save_dict 里内联子资源（如 [RelationEntry]）的标记键。
+## to_save_dict 里内联子资源的标记键，例如 [RelationEntry]。
 const RESOURCE_KEY := "__resource__"
 
 @export var characters: Array[Character] = []
-## 玩家主角的 id。[b].tres 原型兼容保留[/b]；运行时改绑请走 [method set_protagonist]（存在性校验 + 信号）。
+## 玩家主角的 id。为兼容 .tres 原型而保留。[br]
+## 运行时改绑请走 [method set_protagonist]，它会做存在性校验并发出信号。
 @export var protagonist_id: StringName = &"player"
 
-# 全局类名表缓存（类名 → 脚本路径）与已解析 Script 缓存（进程内共享）。
+# 全局类名表缓存，以类名为键查脚本路径；另有已解析 Script 缓存，进程内共享。
 static var _class_path_cache: Dictionary = {}
 static var _script_cache: Dictionary = {}
 
 
-## 加角色；同 id 已存在则替换（返回新加入的实例）。
+## 加一个角色，同 id 已存在时替换旧的，返回加入的实例。
+##
+## [param character]： 要加入的角色。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## var 角色表 := CharacterBook.new()
+## var 女儿 := Character.new()
+## 女儿.id = &"daughter"
+## 角色表.add(女儿)
+## [/codeblock]
+##
+## [color=yellow][i]⚠︎Warning： 同 id 替换会先发旧角色的 [signal character_removed]，再发新角色的 [signal character_added]。[/i][/color]
+##
+## [color=red][i]✗Error: [param character] 为 null 时返回 null。[/i][/color]
 func add(character: Character) -> Character:
 	if character == null:
 		return null
-	var existing := find(character.id)
+	var existing := find(character.registry_str)
 	if existing != null:
 		characters.erase(existing)
 		existing.component_changed.disconnect(_on_character_changed)
+		existing.identity_changed.disconnect(_on_identity_changed)
 		character_removed.emit(existing)
 	characters.append(character)
 	_wire_character(character)
@@ -49,12 +66,27 @@ func add(character: Character) -> Character:
 	return character
 
 
-## 移除并返回角色；不存在返回 null（不发信号）。
+## 按 id 移除角色并返回它，id 不存在时返回 null。
+##
+## [param id]： 角色的程序 id。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## var 角色表 := EraApp.game_model.character_book
+## var 旧角色 := 角色表.remove(&"daughter")
+## if 旧角色 == null:
+##     Era.show(Era.text("角色表里没有女儿"))
+## [/codeblock]
+##
+## [color=yellow][i]⚠︎Warning： 成功移除会发 [signal character_removed]，查无此人时不发信号。[/i][/color]
+##
+## [color=red][i]✗Error: id 不存在时返回 null。[/i][/color]
 func remove(id: StringName) -> Character:
 	var existing := find(id)
 	if existing == null:
 		return null
 	existing.component_changed.disconnect(_on_character_changed)
+	existing.identity_changed.disconnect(_on_identity_changed)
 	characters.erase(existing)
 	character_removed.emit(existing)
 	return existing
@@ -62,50 +94,94 @@ func remove(id: StringName) -> Character:
 
 # ---------- 组件变更事件链 ----------
 
-## 把角色的 [signal Character.component_changed] 接到本表（重复连接有守卫）。
+## 把角色的组件与身份变更信号接到本表，重复连接有守卫。
 func _wire_character(character: Character) -> void:
-	if character == null or character.component_changed.is_connected(_on_character_changed):
+	if character == null:
 		return
-	character.component_changed.connect(_on_character_changed)
+	if not character.component_changed.is_connected(_on_character_changed):
+		character.component_changed.connect(_on_character_changed)
+	if not character.identity_changed.is_connected(_on_identity_changed):
+		character.identity_changed.connect(_on_identity_changed)
 
 
 ## 角色组件字段值变化的汇聚点：原样转发 [signal character_changed]。
-func _on_character_changed(character: Character, component: CharacterComponent, field: StringName, old_value: Variant, new_value: Variant) -> void:
+func _on_character_changed(character: Character, component: EraCharacterComponent, field: StringName, old_value: Variant, new_value: Variant) -> void:
 	character_changed.emit(character, component, field, old_value, new_value)
 
 
-## 寻找角色
+## 角色身份字段变化的汇聚点，字段包括显示名和称呼。[br]
+## 这里转发 [signal character_changed]，此时 component 为 null。
+func _on_identity_changed(character: Character, field: StringName, old_value: String, new_value: String) -> void:
+	character_changed.emit(character, null, field, old_value, new_value)
+
+
+## 按 id 线性查找角色，查无返回 null。
+##
+## [param id]： 角色的程序 id。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## var 角色表 := EraApp.game_model.character_book
+## var 女儿 := 角色表.find(&"daughter")
+## [/codeblock]
+##
+## [color=red][i]✗Error: 角色表里没有这个 id 时返回 null。[/i][/color]
 func find(id: StringName) -> Character:
 	for character in characters:
-		if character != null and character.id == id:
+		if character != null and character.registry_str == id:
 			return character
 	return null
 
 
-## 按真名/称呼线性查找角色（先匹配 display_name，再匹配 callname，取第一个命中）；查无返回 null。
+## 按真名或默认称呼线性查找角色，先匹配真名再匹配称呼，查无返回 null。
+##
+## [param name]： 要匹配的显示名或默认称呼。
+##
+## [color=skyblue]✪ExampleCode：[/color]
 ## [codeblock]
-## book.find_by_name("阿丽丝")
+## var 角色表 := EraApp.game_model.character_book
+## var 女儿 := 角色表.find_by_name("阿丽丝")
 ## [/codeblock]
+##
+## [color=red][i]✗Error: 真名和称呼都没有命中时返回 null。[/i][/color]
 func find_by_name(name: String) -> Character:
 	for character in characters:
 		if character != null and character.display_name == name:
 			return character
 	for character in characters:
-		if character != null and character.callname == name:
+		if character != null and character.call_name == name:
 			return character
 	return null
 
 
-## 批量加角色（等价于逐个 [method add]，逐个发 [signal character_added]）。
+## 批量加角色，等价于逐个调用 [method add] 并逐个发 [signal character_added]。
+##
+## [param chara_list]： 要加入的角色数组。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## var 角色表 := CharacterBook.new()
+## var 女儿 := Character.new()
+## 女儿.id = &"daughter"
+## var 列表: Array[Character] = [女儿]
+## 角色表.add_all(列表)
+## [/codeblock]
 func add_all(chara_list: Array[Character]) -> void:
 	for character in chara_list:
 		add(character)
 
 
-## 改绑主角：角色存在才修改并发 [signal protagonist_changed]；不存在则 push_warning 并保持原值。
+## 改绑主角，角色存在且 id 有变化时才发 [signal protagonist_changed]。
+##
+## [param id]： 新的主角角色 id。
+##
+## [color=skyblue]✪ExampleCode：[/color]
 ## [codeblock]
-## book.set_protagonist(&"daughter")
+## var 角色表 := EraApp.game_model.character_book
+## 角色表.set_protagonist(&"daughter")
 ## [/codeblock]
+##
+## [color=yellow][i]⚠︎Warning： id 不存在时只 push_warning 并保持原主角，不会抛错。[/i][/color]
 func set_protagonist(id: StringName) -> void:
 	if find(id) == null:
 		push_warning("CharacterBook.set_protagonist：角色「%s」不存在，主角保持「%s」" % [id, protagonist_id])
@@ -117,20 +193,44 @@ func set_protagonist(id: StringName) -> void:
 	protagonist_changed.emit(old_id, id)
 
 
+## 返回角色表数组的副本，改副本不影响角色表。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## var 角色表 := EraApp.game_model.character_book
+## var 全部角色 := 角色表.all()
+## [/codeblock]
 func all() -> Array[Character]:
 	return characters.duplicate()
 
 
+## 返回角色表里所有角色的 id，空元素会被跳过。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## var 角色表 := EraApp.game_model.character_book
+## var 编号列表 := 角色表.ids()
+## [/codeblock]
 func ids() -> Array[StringName]:
 	var result: Array[StringName] = []
 	for character in characters:
 		if character != null:
-			result.append(character.id)
+			result.append(character.registry_str)
 	return result
 
 
-## 全局类名 → [Script] 的映射工具（[method ProjectSettings.get_global_class_list]，进程内缓存）。
-## CSV 导入、存档重建按类名装配组件都走这里；未知类名返回 null。
+## 按全局类名取 [Script]，进程内缓存，未知类名返回 null。
+##
+## [param global_name]： 全局脚本类名，例如 [code]"FlagTableComponent"[/code]。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## var 脚本 := CharacterBook.script_for_class_name("FlagTableComponent")
+## if 脚本 != null:
+##     var 组件 := 脚本.new() as EraCharacterComponent
+## [/codeblock]
+##
+## [color=red][i]✗Error: 类名没在全局类表里登记或脚本加载失败时返回 null。[/i][/color]
 static func script_for_class_name(global_name: String) -> Script:
 	if _script_cache.has(global_name):
 		return _script_cache[global_name]
@@ -147,18 +247,17 @@ static func script_for_class_name(global_name: String) -> Script:
 	return script
 
 
-## 收成 JSON 纯数据字典（[SaveUtility] 写档用）：
+## 把角色表收成 JSON 纯数据字典，[SaveUtility] 写档时使用。
+##
+## 返回字典含 [code]characters[/code] 与 [code]protagonist_id[/code] 两个键，组件按脚本全局类名做键，字段来自 [method EraCharacterComponent.to_fields]，静态资源引用和内联子资源都转成路径或类名规格，前者例如口上书，后者例如关系条目。
+##
+## [color=skyblue]✪ExampleCode：[/color]
 ## [codeblock]
-## {
-##   "characters": [{
-##     "id": "daughter", "display_name": "阿丽丝", "callname": "女儿",
-##     "components": {"LifeComponent": {字段字典…}, "__static_refs__": {"KojoComponent": {…}}}
-##   }],
-##   "protagonist_id": "player"
-## }
+## var 存档数据 := EraApp.game_model.character_book.to_save_dict()
+## var 文本 := JSON.stringify(存档数据)
 ## [/codeblock]
-## 组件按"脚本全局类名"做键；字段来自 [method CharacterComponent.to_fields]；
-## 静态资源引用（如口上书）与内联子资源（如关系条目）转成路径/类名规格，保证可 JSON 序列化。
+##
+## [color=yellow][i]⚠︎Warning： 组件没有全局类名时无法进存档并 push_warning，子资源既无路径也无类名时会被丢弃。[/i][/color]
 func to_save_dict() -> Dictionary:
 	var out_characters: Array = []
 	for character in characters:
@@ -179,19 +278,33 @@ func to_save_dict() -> Dictionary:
 		if not static_refs.is_empty():
 			components_dict[STATIC_REFS_KEY] = static_refs
 		out_characters.append({
-			"id": String(character.id),
+			"id": String(character.registry_str),
 			"display_name": character.display_name,
-			"callname": character.callname,
+			"callname": character.call_name,
 			"components": components_dict,
 		})
 	return {"characters": out_characters, "protagonist_id": String(protagonist_id)}
 
 
-## 从 [method to_save_dict] 产出的字典整本重建（[SaveUtility] 读档用）。
-## 重建流程：类名解析 → 实例化组件 → 修正常量类型 → [method CharacterComponent.apply_fields]
-## → [method CharacterComponent.apply_static_refs]。
-## 宽容读取：缺失部分补默认，坏条目跳过；返回本次跳过的警告清单
-## （[SaveUtility] 会并入读档警告汇总）。批量重建不发增删信号。
+## 用 [method to_save_dict] 产出的字典整本重建角色表，返回跳过条目的警告清单。
+##
+## 重建流程依次是解析类名、实例化组件、修正 JSON 数值类型、调用 [method EraCharacterComponent.apply_fields]，最后调用 [method EraCharacterComponent.apply_static_refs]。
+##
+## [param save_dict]： [method to_save_dict] 产出的字典，缺失部分补默认，坏条目跳过。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## var 存档数据 := {
+##     "characters": [
+##         {"id": "daughter", "display_name": "阿丽丝", "callname": "女儿", "components": {}},
+##     ],
+##     "protagonist_id": "daughter",
+## }
+## var 角色表 := CharacterBook.new()
+## var 警告: Array[String] = 角色表.apply_save_dict(存档数据)
+## [/codeblock]
+##
+## [color=yellow][i]⚠︎Warning： 会先清空现有角色表，批量重建不发增删信号，读完要自己刷新界面。[/i][/color]
 func apply_save_dict(save_dict: Dictionary) -> Array[String]:
 	var warnings: Array[String] = []
 	characters.clear()
@@ -203,9 +316,9 @@ func apply_save_dict(save_dict: Dictionary) -> Array[String]:
 			continue
 		var entry_dict: Dictionary = entry
 		var character := Character.new()
-		character.id = StringName(String(entry_dict.get("id", "")))
+		character.registry_str = StringName(String(entry_dict.get("id", "")))
 		character.display_name = String(entry_dict.get("display_name", ""))
-		character.callname = String(entry_dict.get("callname", ""))
+		character.call_name = String(entry_dict.get("callname", ""))
 		var components_value: Variant = entry_dict.get("components", {})
 		var components_dict: Dictionary = components_value if components_value is Dictionary else {}
 		var refs_value: Variant = components_dict.get(STATIC_REFS_KEY, {})
@@ -217,7 +330,7 @@ func apply_save_dict(save_dict: Dictionary) -> Array[String]:
 			if script == null:
 				warnings.append("未知组件类「%s」，跳过" % component_key)
 				continue
-			var component := script.new() as CharacterComponent
+			var component := script.new() as EraCharacterComponent
 			if component == null:
 				warnings.append("「%s」不是角色组件，跳过" % component_key)
 				continue
@@ -238,7 +351,7 @@ func apply_save_dict(save_dict: Dictionary) -> Array[String]:
 # ---------- 存档字典内部工具（静态，供 CSV/存档共用口径） ----------
 
 # 组件在存档字典里的键：脚本全局类名；没有全局类名的组件（如内部类）无法进存档。
-static func _component_key(component: CharacterComponent) -> String:
+static func _component_key(component: EraCharacterComponent) -> String:
 	var script: Script = component.get_script()
 	if script == null:
 		return ""
@@ -254,7 +367,7 @@ static func _component_key(component: CharacterComponent) -> String:
 # （含子类覆写，如 RelationComponent 的 relations 重建）落值。
 # 不在这里直接填成员——基类 apply_fields 已用 assign/merge 正确处理 typed 容器，
 # 子类覆写则完全负责自己的复杂字段。
-static func _apply_component_fields(component: CharacterComponent, fields: Dictionary) -> void:
+static func _apply_component_fields(component: EraCharacterComponent, fields: Dictionary) -> void:
 	var plain_fields := {}
 	for field_name in fields:
 		var value: Variant = _from_json_value(fields[field_name])
@@ -335,7 +448,7 @@ static func _coerce_scalar(value: Variant, type_id: int) -> Variant:
 			return value
 
 
-# 把任意值转成 JSON 可序列化的纯数据：StringName→String、Resource→路径/内联规格、容器递归。
+# 把任意值转成 JSON 可序列化的纯数据：StringName 转成 String，Resource 转成路径或内联规格，容器递归处理。
 static func _to_json_value(value: Variant) -> Variant:
 	match typeof(value):
 		TYPE_STRING_NAME:
@@ -422,7 +535,7 @@ static func _set_member(target: Object, member: String, value: Variant) -> void:
 			target.set(member, value)
 
 
-# 在脚本属性表里找成员声明（与 CharacterComponent._find_member 同口径）。
+# 在脚本属性表里找成员声明（与 EraCharacterComponent._find_member 同口径）。
 static func _find_script_property(target: Object, member: String) -> Dictionary:
 	var script: Script = target.get_script()
 	if script == null:

@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://qwgdf07cr7uv"]
 
-[ext_resource type="Script" path="res://scripts/engine/ui/rows/ascii_map_row.gd" id="1_map"]
+[ext_resource type="Script" uid="uid://d0vfcc5n17yrq" path="res://scripts/engine/ui/rows/ascii_map_row.gd" id="1_map"]
 
-[node name="AsciiMapRow" type="VBoxContainer"]
+[node name="AsciiMapRow" type="VBoxContainer" unique_id=282418753]
 script = ExtResource("1_map")

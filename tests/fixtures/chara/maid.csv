@@ -2,5 +2,5 @@
 id,maid
 名字,小梅
 称呼,梅姐
-组件,StaminaComponent,value=70
+组件,HealthComponent,value=70
 foo,bar,baz

@@ -1,15 +1,17 @@
 extends Node
-## CheckFontContract, 校验主题字体 GEMono SC 的度量契约
+## 校验主题字体 GEMono SC 的度量契约。
 ##
-## 覆盖：字体身份、系统回退关闭、行高（不做固定，断言当前原生值）、逐字符
-## advance ∈ {font_size/2, font_size}、ERB 字符画整串对齐、缺字清单与构建产物一致。
-## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
+## 覆盖字体身份、系统回退关闭、行高、逐字符 advance 取值、ERB 字符画整串对齐，[br]
+## 也覆盖缺字清单与构建产物一致。[br]
+## 行高不做固定，断言的是当前字体的原生值。[br]
+## 每个字符的 advance 只允许取 font_size/2 或 font_size 两种值。[br]
+## 成功时打印 CHECK OK 并退出码 0，失败时打印 CHECK FAIL 并退出码 1。
 
 const CHARSET_PATH := "res://tools/font/charset.txt"
 const MISSING_PATH := "res://tools/font/charset_missing.txt"
 const EXPECTED_FONT_NAME := "GE Mono SC"
 const EXPECTED_LINE_HEIGHT := 22.0
-## 不可见/格式类字符不参与 advance 断言（宽度 0 合法）。
+## 不可见字符与格式类字符不参与 advance 断言，宽度为 0 也算合法。
 const INVISIBLE_RANGES := [Vector2i(0x200B, 0x200F), Vector2i(0x2028, 0x202F),
 	Vector2i(0x2060, 0x206F), Vector2i(0xFE00, 0xFE0F), Vector2i(0xFEFF, 0xFEFF)]
 
@@ -51,7 +53,7 @@ func _ready() -> void:
 		var ch := charset[i]
 		var cp := ch.unicode_at(0)
 		if not font.has_char(cp):
-			missing_actual += ch          # 缺字清单按全量比对（含不可见控制符）
+			missing_actual += ch          # 缺字清单按全量比对，含不可见控制符
 			continue
 		if _is_invisible(cp):
 			continue
@@ -64,12 +66,12 @@ func _ready() -> void:
 	if not bad.is_empty():
 		failures.append("advance 不是 %s/%s：%s" % [str(half), str(full), ", ".join(bad)])
 
-	# 4) 缺字清单必须与构建产物一致（GEMono SC 的契约：缺字=已知集合，不会多）
+	# 4) 缺字清单必须与构建产物一致，契约是缺字集合已知且不会多
 	var expected_missing := FileAccess.get_file_as_string(MISSING_PATH)
 	if missing_actual != expected_missing:
 		failures.append("缺字清单与 tools/font/charset_missing.txt 不一致：实测 %d 个，期望 %d 个" % [missing_actual.length(), expected_missing.length()])
 
-	# 5) ERB 字符画：整串宽度必须等于格数 × 半角宽（无 kerning）
+	# 5) ERB 字符画：整串宽度必须等于格数 × 半角宽，不允许 kerning
 	var box := "┏━━━━━━━━━━┓"          # 12 个全角格
 	if not is_equal_approx(font.get_string_size(box, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 12.0 * full):
 		failures.append("字符画框线串宽应为 12 格 = %s，实际 %s" % [str(12.0 * full), str(font.get_string_size(box, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)])
@@ -77,7 +79,7 @@ func _ready() -> void:
 	if not is_equal_approx(font.get_string_size(blocks, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 8.0 * half):
 		failures.append("块元素串宽应为 8 个半角格 = %s，实际 %s" % [str(8.0 * half), str(font.get_string_size(blocks, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)])
 
-	# 6) 混排串：整串宽 = 逐字宽之和（防止 kerning 破坏对齐）
+	# 6) 混排串：整串宽必须等于逐字宽之和，防止 kerning 破坏对齐
 	for sample in ["中文abc测试", "「测试」……", "abcdefghij", "第1章：开始"]:
 		var per_char := 0.0
 		for i in sample.length():
@@ -86,12 +88,12 @@ func _ready() -> void:
 		if not is_equal_approx(shaped, per_char):
 			failures.append("混排串宽 ≠ 逐字和（有 kerning？）：%s 实测=%s 逐字和=%s" % [sample, str(shaped), str(per_char)])
 
-	# 7) 本项目常用字必须全部命中（含 2026-11-05 补的 ∬ 卍 · ）
+	# 7) 本项目常用字必须全部命中，含 2026-11-05 补的 ∬ 卍 ·
 	for ch in "查询测试选择存档读取战斗道具技能状态设置返回结局开始游戏∬卍·":
 		if not font.has_char(ch.unicode_at(0)):
 			failures.append("常用字缺字形：" + ch)
 
-	# 8) Label / Button 实测高度 = 行高
+	# 8) Label / Button 的实测高度必须等于行高
 	var holder := Control.new()
 	add_child(holder)
 	holder.theme = theme

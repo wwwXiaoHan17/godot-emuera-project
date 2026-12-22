@@ -2,5 +2,5 @@
 id,guard
 名字,门卫
 称呼,大叔
-组件,EnergyComponent,value=55
-组件,EnergyComponent,max_value=90
+组件,HealthComponent,value=55
+组件,HealthComponent,max_value=90

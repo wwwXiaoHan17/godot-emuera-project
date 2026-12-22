@@ -1,9 +1,9 @@
 extends Node
-## CheckEraCommands, 校验引擎命令与输入流程
+## 校验引擎命令与输入流程。
 ##
-## 覆盖：print / print_rule / print_gap / print_button、input 返回编号、
-## 旧编号失效、wait_key、flow_finished。
-## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
+## 覆盖 text、rule、gap、btn 四个链式入口。[br]
+## 覆盖 input 返回编号、旧编号失效、wait_key 与 flow_finished。[br]
+## 成功时打印 CHECK OK 并退出码 0，失败时打印 CHECK FAIL 并退出码 1。
 
 const DRIVER := preload("res://tests/_drive_commands.gd")
 
@@ -23,21 +23,21 @@ func _ready() -> void:
 	if Era.row_count() != 6:
 		failures.append("启动后应有 6 行（4 文本 + 2 按钮），实际 %d" % Era.row_count())
 
-	# 模拟点“甲”（编号 0）
+	# 模拟点“甲”，编号 0
 	Era._choose(0)
 	if Era.row_count() != 7:
 		failures.append("选择后应追加 1 行，实际 %d" % Era.row_count())
 
 	var tester := (EraApp.get_model(GameModel.NAME) as GameModel).character_book.find(&"test_character")
-	var life := tester.get_component(LifeComponent) as LifeComponent if tester != null else null
-	if life == null or life.value != 7:
+	var health := tester.get_component(HealthComponent) as HealthComponent if tester != null else null
+	if health == null or health.value != 7:
 		failures.append("选择 0 后测试角色的生命组件应为 7，实际 %s" % (
-			str(life.value) if life != null else "无组件"
+			str(health.value) if health != null else "无组件"
 		))
 
 	# 旧编号不该再生效
 	Era._choose(1)
-	if life != null and life.value != 7:
+	if health != null and health.value != 7:
 		failures.append("选择结束后旧编号不该再生效")
 
 	# 模拟按任意键，流程结束

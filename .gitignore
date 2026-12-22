@@ -36,6 +36,8 @@ desktop.ini
 
 # DSH / AI 临时工作区
 .superpowers/
+.workbuddy/
+chat_recovered_raw.txt
 
 # 第三方 QF 插件的 uid 不入库
 addons/qframework/**/*.gd.uid

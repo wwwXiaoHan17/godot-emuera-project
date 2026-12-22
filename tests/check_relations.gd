@@ -1,14 +1,9 @@
 extends Node
-## CheckRelations, 校验关系组件 + 多角色关系矩阵
+## 校验关系组件与多角色关系矩阵。
 ##
-## 覆盖：原型加载、spawn 独立、方向关系、范围夹取、变更通知、
-## 称呼回退/自定义、无 RelationComponent 时的回退、CharacterBook。
-## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
-
-const PLAYER_PROTO := preload("res://scripts/content/characters/prototypes/玩家.tres")
-const DAUGHTER_PROTO := preload("res://scripts/content/characters/prototypes/女儿.tres")
-const MAID_PROTO := preload("res://scripts/content/characters/prototypes/女仆.tres")
-const FATHER_PROTO := preload("res://scripts/content/characters/prototypes/父亲.tres")
+## 覆盖原型构造、spawn 后数据独立、关系有方向、范围夹取与变更通知。[br]
+## 覆盖称呼的回退与自定义、没有 RelationComponent 时的回退，以及 CharacterBook。[br]
+## 成功时打印 CHECK OK 并退出码 0，失败时打印 CHECK FAIL 并退出码 1。
 
 var _changed_target: StringName = &""
 var _changed_value := -1
@@ -22,32 +17,59 @@ var _component_changes: Array[StringName] = []
 func _ready() -> void:
 	var failures: Array[String] = []
 
-	# 1) 原型本身：关系数据在 RelationComponent 里，Character 不再持有
-	if PLAYER_PROTO.id != &"player" or DAUGHTER_PROTO.id != &"daughter" \
-			or MAID_PROTO.id != &"maid" or FATHER_PROTO.id != &"father":
+	# 1) 构造四个原型角色：关系数据在 RelationComponent 里，Character 自身不持有
+	var player_proto := Character.new()
+	player_proto.registry_str = &"player"
+	player_proto.display_name = "你"
+	player_proto.call_name = "你"
+	var player_proto_relations := RelationComponent.new()
+	player_proto_relations.set_relation_to(&"daughter", 50)
+	player_proto.add_component(player_proto_relations)
+	player_proto.add_component(HealthComponent.new())
+
+	var daughter_proto := Character.new()
+	daughter_proto.registry_str = &"daughter"
+	daughter_proto.display_name = "阿丽丝"
+	daughter_proto.call_name = "女儿"
+	var daughter_proto_relations := RelationComponent.new()
+	daughter_proto_relations.set_relation_to(&"player", 20)
+	daughter_proto.add_component(daughter_proto_relations)
+
+	var maid_proto := Character.new()
+	maid_proto.registry_str = &"maid"
+	maid_proto.display_name = "小梅"
+	maid_proto.call_name = "梅姐"
+	var maid_proto_relations := RelationComponent.new()
+	maid_proto_relations.set_relation_to(&"daughter", 30)
+	maid_proto.add_component(maid_proto_relations)
+
+	var father_proto := Character.new()
+	father_proto.registry_str = &"father"
+	father_proto.display_name = "父亲"
+	father_proto.call_name = "老爸"
+
+	# 原型本身：关系数据在 RelationComponent 里，Character 不再持有
+	if player_proto.registry_str != &"player" or daughter_proto.registry_str != &"daughter" \
+			or maid_proto.registry_str != &"maid" or father_proto.registry_str != &"father":
 		failures.append("原型程序 ID 应分别是 player/daughter/maid/father")
-	var player_proto_relations := PLAYER_PROTO.get_component(RelationComponent) as RelationComponent
-	var daughter_proto_relations := DAUGHTER_PROTO.get_component(RelationComponent) as RelationComponent
-	var maid_proto_relations := MAID_PROTO.get_component(RelationComponent) as RelationComponent
-	if player_proto_relations == null or daughter_proto_relations == null or maid_proto_relations == null:
-		failures.append("三个原型都应带 RelationComponent")
-	else:
-		if player_proto_relations.relation_to(&"daughter") != 50:
-			failures.append("玩家原型对女儿好感应为 50，实际 %d" % player_proto_relations.relation_to(&"daughter"))
-		if daughter_proto_relations.relation_to(&"player") != 20:
-			failures.append("女儿原型对玩家好感应为 20，实际 %d" % daughter_proto_relations.relation_to(&"player"))
-		if maid_proto_relations.relation_to(&"daughter") != 30:
-			failures.append("女仆原型对女儿好感应为 30，实际 %d" % maid_proto_relations.relation_to(&"daughter"))
+	if player_proto.get_component(RelationComponent) != player_proto_relations 			or daughter_proto.get_component(RelationComponent) != daughter_proto_relations 			or maid_proto.get_component(RelationComponent) != maid_proto_relations:
+		failures.append("三个原型都应能按类型取回各自的关系组件")
+	if player_proto_relations.relation_to(&"daughter") != 50:
+		failures.append("玩家原型对女儿好感应为 50，实际 %d" % player_proto_relations.relation_to(&"daughter"))
+	if daughter_proto_relations.relation_to(&"player") != 20:
+		failures.append("女儿原型对玩家好感应为 20，实际 %d" % daughter_proto_relations.relation_to(&"player"))
+	if maid_proto_relations.relation_to(&"daughter") != 30:
+		failures.append("女仆原型对女儿好感应为 30，实际 %d" % maid_proto_relations.relation_to(&"daughter"))
 
 	var bare_character := Character.new()
 	for prop in bare_character.get_script().get_script_property_list():
 		if String(prop.get("name")) == "relations":
 			failures.append("Character 脚本属性中不应再有 relations")
 
-	# 2) spawn 出来的实例是独立副本（含关系组件）
-	var player := PLAYER_PROTO.spawn(&"player")
-	var daughter := DAUGHTER_PROTO.spawn(&"daughter")
-	var maid := MAID_PROTO.spawn(&"maid")
+	# 2) spawn 出来的实例是独立副本，关系组件也是独立的
+	var player := player_proto.spawn(&"player")
+	var daughter := daughter_proto.spawn(&"daughter")
+	var maid := maid_proto.spawn(&"maid")
 	var player_relations := player.get_component(RelationComponent) as RelationComponent
 	var daughter_relations := daughter.get_component(RelationComponent) as RelationComponent
 	var maid_relations := maid.get_component(RelationComponent) as RelationComponent
@@ -57,10 +79,10 @@ func _ready() -> void:
 		failures.append("spawn 后实例应保留 RelationComponent")
 	elif player_relations == player_proto_relations or daughter_relations == daughter_proto_relations:
 		failures.append("spawn 后关系组件不能和原型共享")
-	elif player.get_component(LifeComponent) == PLAYER_PROTO.get_component(LifeComponent):
+	elif player.get_component(HealthComponent) == player_proto.get_component(HealthComponent):
 		failures.append("spawn 后普通组件也不能和原型共享")
 
-	# 3) 关系是有方向的（A→B 与 B→A 可以不同）
+	# 3) 关系是有方向的，A 到 B 与 B 到 A 可以不同
 	if player_relations != null and daughter_relations != null:
 		if player_relations.relation_to(&"daughter") != 50:
 			failures.append("玩家对女儿好感应为 50，实际 %d" % player_relations.relation_to(&"daughter"))
@@ -79,7 +101,7 @@ func _ready() -> void:
 		if daughter.name_for(player) != "爸爸":
 			failures.append("自定义称呼应优先，实际 %s" % daughter.name_for(player))
 
-	# 5) 范围夹取与变更通知（只有实际值变化才通知）
+	# 5) 范围夹取与变更通知，只有实际值变化才通知
 	if daughter_relations != null:
 		daughter_relations.relation_changed.connect(_on_relation_changed)
 		daughter_relations.set_relation_to(&"player", 999)
@@ -101,7 +123,7 @@ func _ready() -> void:
 		if daughter_relations.relation_to(&"player") != 10:
 			failures.append("实例关系加 10 后应为 10，实际 %d" % daughter_relations.relation_to(&"player"))
 
-	# 6) 改实例不影响原型（关系值与定向称呼都不能漏回原型）
+	# 6) 改实例不影响原型，关系值与定向称呼都不能漏回原型
 	if daughter_relations != null:
 		if daughter_proto_relations.relation_to(&"player") != 20:
 			failures.append("改实例不应影响原型，原型关系实际 %d" % daughter_proto_relations.relation_to(&"player"))
@@ -109,15 +131,15 @@ func _ready() -> void:
 		if proto_callname != "":
 			failures.append("改实例称呼不应影响原型，原型称呼实际 %s" % proto_callname)
 
-	# 7) 没有 RelationComponent 的角色：name_for 仍按默认称呼/真名回退
+	# 7) 没有 RelationComponent 的角色：name_for 仍按默认称呼或真名回退
 	var stranger := Character.new()
-	stranger.id = &"stranger"
+	stranger.registry_str = &"stranger"
 	stranger.display_name = "路人"
-	stranger.callname = "路人"
+	stranger.call_name = "路人"
 	var you := Character.new()
-	you.id = &"you"
+	you.registry_str = &"you"
 	you.display_name = "你"
-	you.callname = "你"
+	you.call_name = "你"
 	if stranger.name_for(you) != "你":
 		failures.append("无关系组件时应回退对方默认称呼，实际 %s" % stranger.name_for(you))
 	if stranger.name_for(null) != "-":
@@ -135,7 +157,7 @@ func _ready() -> void:
 	if not book.ids().has(&"player"):
 		failures.append("角色表 ids 应包含“玩家”")
 
-	# 9) callname_changed：值实际变化才发，且与 _mark_changed(&"callname") 双通知（对称 relation_changed）
+	# 9) callname_changed：值实际变化才发，且与 _mark_changed(&"callname") 双通知，与 relation_changed 对称
 	if daughter_relations != null:
 		daughter_relations.callname_changed.connect(_on_callname_changed)
 		daughter_relations.component_changed.connect(_on_component_changed)
@@ -154,7 +176,7 @@ func _ready() -> void:
 		if _callname_count != 2 or _callname_value != "爸爸":
 			failures.append("称呼再变应再通知，实际 count=%d value=%s" % [_callname_count, _callname_value])
 
-	# 10) relations 序列化往返：to_fields 出纯数据，apply_fields 重建新条目（不复用入参引用）
+	# 10) relations 序列化往返：to_fields 出纯数据，apply_fields 重建新条目，不复用入参引用
 	var save_from := RelationComponent.new()
 	save_from.set_relation_to(&"player", 42)
 	save_from.set_callname_for(&"player", "主人")

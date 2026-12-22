@@ -1,8 +1,10 @@
-extends "res://scripts/engine/ui/builders/era_node_builder.gd"
-## EraMapBuilder，eraTW 风格字符画 builder（[code]Era.map[/code] 的产物）。
-##
-## 数据字典：[code]{kind:"map", rows:Array, colors:Array, color:Color}[/code]，
-## 与 [code]Era.print_map[/code] 容器里现产的一致。
+class_name EraMapBuilder extends AbstractEraNodeBuilder
+## eraTW 风格字符画 builder。
+## 
+## 由 [code]Era.map[/code] 产出，产物是一块彩色字符画。[br]
+## 行内的半角数字会变成真按钮，点它们能让 [method Era.input] 返回对应编号。
+
+const ASCII_MAP_ROW_SCENE := preload("res://scripts/engine/ui/rows/ascii_map_row.tscn")
 
 var _rows: Array
 var _colors: Array
@@ -15,5 +17,14 @@ func _init(rows: Array, colors: Array, default_color: Color) -> void:
 	_color = default_color
 
 
-func to_item() -> Dictionary:
-	return {"kind": "map", "rows": _rows, "colors": _colors, "color": _color}
+## 造一块字符画。
+## 
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## var map: Variant = Era.show(Era.map(["01 02"], ["", ""]))
+## [/codeblock]
+func build():
+	var row: Variant = ASCII_MAP_ROW_SCENE.instantiate()
+	row.setup(_rows, _colors, _color)
+	_mark_consumed()
+	return apply_properties(row)

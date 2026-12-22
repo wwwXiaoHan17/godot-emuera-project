@@ -1,4 +1,7 @@
 extends Control
+## 演示用格子容器。
+##
+## 按 F6 直接跑，往 GridContainer 里塞一个标签。
 
 @onready var grid_container: GridContainer = $GridContainer
 

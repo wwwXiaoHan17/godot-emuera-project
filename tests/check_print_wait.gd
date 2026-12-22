@@ -1,9 +1,9 @@
 extends Node
-## CheckPrintWait, 校验 print_wait = print + wait_key
+## 校验 text_wait 的行为。
 ##
-## 覆盖：打印一行后流程停住、颜色/对齐沿用 print 参数、按键后继续、
-## 再次按键后 flow_finished。
-## 成功打印 CHECK OK 并退出码 0；失败打印 CHECK FAIL 并退出码 1。
+## text_wait 等于先 show(text) 再 wait_key。[br]
+## 覆盖上屏一行后流程停住、颜色与对齐沿用参数、按键后继续，以及再次按键后流程结束。[br]
+## 成功时打印 CHECK OK 并退出码 0，失败时打印 CHECK FAIL 并退出码 1。
 
 const DRIVER := preload("res://tests/_drive_print_wait.gd")
 const PALETTE := preload("res://scripts/engine/ui/era_palette.tres")
@@ -18,7 +18,7 @@ func _ready() -> void:
 	Era.start(DRIVER)
 	await _wait_rows(1, 120)
 	if Era.row_count() != 1:
-		failures.append("print_wait 后应先有 1 行，实际 %d" % Era.row_count())
+		failures.append("text_wait 后应先有 1 行，实际 %d" % Era.row_count())
 
 	var row := _row(0)
 	if row == null:
@@ -35,7 +35,7 @@ func _ready() -> void:
 			if label.get_theme_color("font_color") != PALETTE.accent:
 				failures.append("第一行应使用 ACCENT 颜色")
 
-	# 此时应停在 wait_key；按键后打印第二行并再次等待
+	# 此时应停在 wait_key，按键后打印第二行并再次等待
 	Era._resolve_key()
 	await _wait_rows(2, 120)
 	if Era.row_count() != 2:
@@ -46,7 +46,7 @@ func _ready() -> void:
 		if second_label == null or second_label.text != "按键后继续。":
 			failures.append("第二行文字不对")
 
-	# 第二次按键 → 事件结束
+	# 第二次按键后事件结束
 	Era._resolve_key()
 	await get_tree().process_frame
 	if not _flow_finished:

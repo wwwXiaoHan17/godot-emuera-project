@@ -1,13 +1,16 @@
-extends EraEvent
-## 校验用事件：建一块格子，等动作项，然后写回测试角色的组件。
+extends AbstractEraEvent
+## 校验用事件。
+##
+## 建一块格子后等动作项，并把编号与选中项写回测试角色的组件。[br]
+## 供 tests/check_grid.gd 驱动。
 
 func run() -> GDScript:
 	var tester := Character.new()
-	tester.id = &"test_character"
-	var life := LifeComponent.new()
-	var talents := TalentListComponent.new()
-	tester.add_component(life)
-	tester.add_component(talents)
+	tester.registry_str = &"test_character"
+	var health := HealthComponent.new()
+	var talent_flags := FlagTableComponent.new()
+	tester.add_component(health)
+	tester.add_component(talent_flags)
 	(EraApp.get_model(GameModel.NAME) as GameModel).character_book.add(tester)
 
 	Era.clear()
@@ -20,9 +23,7 @@ func run() -> GDScript:
 	)
 
 	var action: int = await Era.input()
-	life.value = action
-	var selected: Array[StringName] = []
+	health.value = action
 	for id in grid.get_selected():
-		selected.append(StringName(str(id)))
-	talents.set_talents(selected)
+		talent_flags.set_flag(StringName("selected_%d" % id), 1)
 	return null

@@ -3,5 +3,5 @@
 
 ## 致谢项目
 
-- Emuera
-- Ele
+- [Emuera](https://gitlab.com/EvilMask/emuera.em/-/tree/master/Emuera?ref_type=heads)
+- [EraElectron](https://gitgud.io/umaera/engine/era-electron/-/releases)

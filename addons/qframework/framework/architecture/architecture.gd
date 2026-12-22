@@ -1,5 +1,4 @@
-@abstract
-class_name Architecture extends Node
+@abstract class_name Architecture extends Node
 
 func send_command(command:AbstractCommand):
 	command.architecture = self
@@ -13,8 +12,7 @@ func send_query(query:AbstractQuery):
 	query.architecture = null
 	return ret_value
 	
-@abstract
-func init()
+@abstract func init()
 
 var models:Dictionary[String,AbstractModel] = {}
 var systems:Dictionary[String,AbstractSystem] = {}

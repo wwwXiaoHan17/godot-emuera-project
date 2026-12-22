@@ -1,7 +1,8 @@
 # GEMono SC：项目定制字体（构建与契约）
 
 本目录是 **GEMono SC** 的可复现构建工具链。产物是 `assets/fonts/GEMono-SC.ttf`，
-并以「内嵌 FontFile」形式写进 `assets/themes/normal_theme.tres`（项目主题字体）。
+项目主题 `assets/themes/era_theme.tres` 以 `ext_resource` 直接引用它（`default_font`），
+`allow_system_fallback=false` 设在 `.import` 上（不是主题、也不是 .import 之外的任何地方）。
 
 ## 为什么要有这个字体
 
@@ -28,23 +29,43 @@ MS Gothic **只作 advance 语义基准**（度量参考），**不复制任何�
 | 半角 advance | 500（@16px = **8px**） |
 | 全角 advance | 1000（@16px = **16px**） |
 | layout 表 | 已丢弃 GPOS/GSUB/BASE/GDEF → **无 kerning**，advance 严格等宽 |
-| .notdef | 全角 advance（1000），缺字占满一格不发散 |
-| allow_system_fallback | **false**（设置在内嵌主题 FontFile 上，不是 .import 上） |
-| 字符集 | ASCII + GB2312 全集 + 标点/假名/符号区 + 常用游戏符号，共 **8733** 字 |
-| 实有字形 | 8427；缺 310 个罕符号（见 `charset_missing.txt`，关闭回退后显示 □，行高不变） |
-| 文件体积 | 2.04 MB（内嵌后主题 2.85 MB） |
+| .notdef | 全角 advance（1000），缺字占满一格不发散（斜纹框） |
+| allow_system_fallback | **false**（设在 `GEMono-SC.ttf.import` 的导入参数上；主题经 `ext_resource` 引用同一个 FontFile） |
+| 字符集 | ASCII + GB2312 全集 + 标点/假名/全角区段 + 34 个符号/图形区段，共 **10,811** 字 |
+| 实有字形 | **10,370**；缺 **441** 个（310 个历史区段缺口 + 131 个 U+2B00–2BFF 整段声明缺口，见 `charset_missing.txt`） |
+| 文件体积 | **2.26 MB**（2,372,008 B；旧版 2.04 MB） |
 
-> 行高从 17px 变成 22px 是本次的**有意识决策**：不做固定行高，保留字体原生高度。
+> 行高从 17px 变成 22px 是 2026-11-03 的**有意识决策**：不做固定行高，保留字体原生高度。
 > 若将来要 17px：给 `rebuild_font.py` 加一段「hhea/OS2 垂直度量补丁」（asc 875 / desc -187，
 > upem 1000），已实测 Godot 会回到 17px；但必须同步复核所有依赖行数的校验场景。
+
+## 字符集策略（2026-11-23 起）
+
+`rebuild_font.py` 顶部用三张表声明字符集，避免「临时补几个字」散落在代码里：
+
+| 常量 | 语义 | 当前内容 |
+|---|---|---|
+| `DECLARED_BLOCKS` | **整段声明、缺字记账**：整段纳入字符集，源字体没有的码点进 `charset_missing.txt` | U+2B00–2BFF（Miscellaneous Symbols and Arrows，256 码点 / 源字体实有 125） |
+| `PRESENT_BLOCKS` | **只收源字体实有字形**：源字体没字形就不进字符集、也不进缺字账本 | 33 个符号/图形/标点区段（数学运算符、杂项技术、字母式符号、数字形式、补充标点、盲文、几何扩展、emoji 等，见 `build_report.json` 的 `blocks`） |
+| `EXCLUDED_CODEPOINTS` | 永不纳入 | U+2E3A / U+2E3B（two-/three-em dash，advance 2000/3000，超出 `{500,1000}` 契约） |
+
+两种模式的分工：
+
+- **整段声明**的区段即使源字体缺字也记账 —— 上游 EraMono 升级后重建即自动受益；
+- **只收实有**的区段保证「缺字清单」不被大量根本不存在的码点淹没（若 34 个区段全部整段
+  声明，缺字会从 441 涨到 3,532，其中 3,222 条是字体根本不存在的图形区码点）。
+
+起因：2026-11-23 标题屏的 `⬡`（U+2B21）显示成斜纹缺字框。根因不是「缺字」，而是
+U+2B00–2BFF 这一区**根本不在旧字符集里** —— 它既不在 `charset.txt`，也不在
+`charset_missing.txt`。因此除了补区段，还加了构建期扫描 `scan_charset.py`。
 
 ## 与 MS Gothic 的差异（advance 语义修正）
 
 逐字符对比 MS Gothic 的 `hmtx / upem` 比例后修正：
 
-- **156** 个字符由半角改全角；
-- **145** 个字符由全角改半角；
-- 合计 301 处（主要是箭头 `↗⇧`、希腊/西里尔 `χΡд`、杂项 `▣▭◉№` 等冷门符号）；
+- **179** 个字符由半角改全角、**157** 个由全角改半角（旧版 156 / 145；2026-11-23 新增区段里
+  又有 23 / 12 个字符被修正）；
+- **1** 个字符比例不是 1/2（`⅒` U+2152，MS Gothic 为 0.918），保留 EraMono 原生半角 500；
 - 2026-11-05 追加：`∬`（U+222C）、`卍`（U+534D）改为全角，`·`（U+00B7）保持半角
   （EraMono 有字形、MS Gothic 有度量；eraTW 彩色地图会用到前两个）；
 - 框线 `┏━┃`、块元素 `█░▓`、常用箭头 `→←↑↓`、`①★☆♪` 本来就一致，未改动。
@@ -65,38 +86,36 @@ python tools/font/rebuild_font.py \
   --report "tools/font/build_report.json"
 ```
 
-脚本会同时写出 `charset.txt`（完整字符集）与 `build_report.json`（自检报告：
-缺字清单、advance 修正计数、行高等）。自检要求：字符集内所有字符 advance ∈ {500, 1000}
-（零宽格式字符 `Cf/Mn/Me` 除外）。
+脚本会同时写出 `charset.txt`（完整字符集）、`charset_missing.txt`（缺字清单）与
+`build_report.json`（自检报告：逐区段覆盖统计、缺字清单、advance 修正计数、行高等）。
+自检要求：字符集内所有实有字符 advance ∈ {500, 1000}（零宽格式字符 `Cf/Mn/Me` 除外）。
 
-## 重新内嵌进主题
-
-主题里存的是字体的内嵌副本（`normal_theme.tres` 的 `FontFile` 子资源），
-换字体后必须重新生成主题，否则运行时用的还是旧字体：
+**重建后必须让 Godot 重新导入**，否则运行时还是旧字体（`.import` 的 `fontdata` 缓存）：
 
 ```bash
-python tools/font/embed_theme_font.py \
-  --theme assets/themes/era_theme.tres \
-  --font  assets/fonts/GEMono-SC.ttf \
-  --out   assets/themes/era_theme.tres \
-  --font-name "GE Mono SC"
+godot --headless --path . --import
 ```
 
-脚本会：丢弃旧 `FontFile` 子资源与其 glyph 缓存 `Image` 子资源、保留其它 StyleBox
-与 `[resource]` 段、写入新字体数据、设置 `allow_system_fallback = false`、保留原 uid。
+## 主题引用
+
+主题 `assets/themes/era_theme.tres` 现在是 `ext_resource` 引用 `GEMono-SC.ttf` +
+`default_font = ExtResource(...)`，**不需要**再跑 `embed_theme_font.py` 重嵌
+（那是旧「内嵌 FontFile 子资源」方案的脚本，保留仅为历史复现）。
 
 ## 校验
 
 ```bash
+# 1) 度量契约：字体身份 / 系统回退关闭 / 行高 22px / 逐字 advance ∈ {8,16} / 缺字清单逐字相等 / 无 kerning
 godot --headless --path . res://tests/check_font_contract.tscn
+
+# 2) 字符集外字符扫描：扫 production 文案里不在 charset.txt 的字符（命中退出码 1）
+python tools/font/scan_charset.py
 ```
 
-断言：字体身份 / 系统回退关闭 / 行高 22px / 逐字 advance ∈ {8, 16} /
-ERB 字符画整串宽度（`┏━━━━━━━━━━┓` = 12 格、`▰▰▰▰▱▱▱▱` = 8 个半角格）/
-混排串宽 = 逐字宽之和（无 kerning）/ 缺字清单与 `charset_missing.txt` 完全一致。
-
-运行期还有 `scripts/engine/ui/font_guard.gd`：文字进入行部件时检查主题字体缺字，
-缺字时 `push_warning("FONT_GLYPH_MISSING U+…") `，同一码点整局只报一次。
+- `scan_charset.py` 默认扫 `game/`、`scripts/` 下的 `.gd/.tscn/.tres/.erb`，跳过注释行；
+  可用 `--roots` / `--charset` / `--quiet` 调整。
+- 运行期还有 `scripts/engine/ui/font_guard.gd`：文字进入行部件时检查主题字体缺字，
+  同一码点整局只报一次；告警文案区分「不在字符集内」与「字符集已声明但源字体缺字」。
 
 ## 授权
 

@@ -1,61 +1,110 @@
 class_name SaveUtility
 extends AbstractUtility
-## SaveUtility, JSON 存档读写 + 版本门禁（QFramework Utility 层）
+## JSON 存档读写工具。
 ##
-## 读写逻辑自旧静态门面逐字搬运，输入改 [GameModel]：
-## [method save_model] 内部经 [method GameModel.to_snapshot] 取数；
-## [method load_into_model] 解析成功后经 [method GameModel.apply_snapshot] 回灌模型
-## （返回值同时带回快照实例，两用）。JSON schema 与旧档完全兼容：顶层键
-## save_version / min_supported / day / flags / protagonist_id / book 不变。
-## [br][br]
-## 读档带版本门禁（过旧拒载并返回错误文案）与宽容读取（缺失补默认、未知键
-## push_warning 汇总）；组件可实现可选钩子 [code]on_load_fixup(old_version)[/code]
-## 完成存档迁移（未实现则不调用）。
-## [br][br]
-## 旧静态门面已删除：读写走 [SaveGameCommand] / [LoadGameCommand] 或本类。
+## 属于 QFramework Utility 层，带版本检查。[br]
+## 读写逻辑从旧静态门面逐字搬来，输入改为 [GameModel]：[br]
+## [method save_model] 内部经 [method GameModel.to_snapshot] 取数；[br]
+## [method load_into_model] 解析成功后经 [method GameModel.apply_snapshot] 回灌模型。[br]
+## 返回值同时带回快照实例，两用。顶层键 save_version / min_supported / day /[br]
+## flags / protagonist_id / book 不变。[br]
+## 旧档里的 kojo_visible 键已不再读写，列在 [constant KNOWN_KEYS] 里只为读档时不刷未知键警告。
+##
+## 读档带版本检查，过旧会拒载并返回错误文案。读取采用宽容策略：缺失补默认，[br]
+## 未知键汇总后 push_warning。组件可以实现可选钩子 [code]on_load_fixup(old_version)[/code][br]
+## 来完成存档迁移，未实现则不调用。
+##
+## 旧静态门面已删除：读写走本类的 [method save_model] 与 [method load_into_model]。
 
 ## 当前存档版本。
-const SAVE_VERSION := 1
-## 引擎最低支持载入的存档版本（save_version 低于它拒载）。
+const SAVE_VERSION := 2
+## 引擎最低支持载入的存档版本。save_version 低于它时拒载。
 const MIN_SUPPORTED := 1
-## 存档顶层已知键；之外的键汇总进宽容警告。
-const KNOWN_KEYS := ["save_version", "min_supported", "day", "flags", "protagonist_id", "book"]
+## 存档顶层已知键；之外的键汇总进宽容警告。[br]
+## kojo_visible 是旧档遗留键，不再读写，留在这里只为旧档读入时不刷未知键警告。
+const KNOWN_KEYS := ["save_version", "min_supported", "day", "flags", "protagonist_id", "book", "kojo_visible"]
 
 
 ## QF Utility 注册名。
 const NAME: String = "SaveUtility"
 
 
+## 取 QF 注册名，固定返回 [constant NAME]。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## var utility := EraApp.get_utility(SaveUtility.NAME) as SaveUtility
+## var name := utility.get_utility_name()
+## [/codeblock]
 func get_utility_name() -> String:
 	return NAME
 
 
+## 初始化工具。
+##
+## 由框架在注册后自动调用，这里没有要准备的东西。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## # 由 QF 架构在注册后自动调用，业务代码不需要手动调。
+## [/codeblock]
 func init() -> void:
 	pass
 
 
-## 存档槽位文件路径。
+## 取指定槽位的存档文件路径。
+##
+## [param slot]： 存档槽位编号，决定文件名，槽位 1 对应 [code]user://save_slot1.json[/code]。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## var path := SaveUtility.slot_path(1)
+## print(path)
+## [/codeblock]
 static func slot_path(slot: int) -> String:
 	return "user://save_slot%d.json" % slot
 
 
-## 写存档（模型版）：取快照后落盘；返回 [code]{ok: bool, path: String, error: String}[/code]。
+## 写存档，模型版。
+##
+## [param slot]： 存档槽位编号。
+##
+## [param model]： 要存档的游戏模型，传 [code]null[/code] 会写一份默认值存档。
+##
+## 先经 [method GameModel.to_snapshot] 取快照，再转调 [method save_snapshot] 落盘。
+##
+## [color=skyblue]✪ExampleCode：[/color]
 ## [codeblock]
-## var game := EraApp.get_model(GameModel.NAME) as GameModel
-## await EraApp.send_command(SaveGameCommand.new(1))
+## var utility := EraApp.get_utility(SaveUtility.NAME) as SaveUtility
+## var result: Dictionary = utility.save_model(1, EraApp.game_model)
+## if bool(result.get("ok", false)):
+##     print("写好了 ", result.get("path", ""))
 ## [/codeblock]
+##
+## [color=red][i]✗Error: 返回 [code]{ok: false, path, error}[/code]，error 是中文原因，通常是存档文件打不开。[/i][/color]
 func save_model(slot: int, model: GameModel) -> Dictionary:
 	return save_snapshot(slot, null if model == null else model.to_snapshot())
 
 
-## 写存档（快照版）：命令层与测试共用的落盘体。
+## 写存档，快照版。
+##
+## [param slot]： 存档槽位编号。
+##
+## [param snapshot]： 要落盘的快照，传 [code]null[/code] 会写一份默认值存档，主要是测试用。
+##
+## 命令层与测试共用的落盘体，只写文件，不碰 Model。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## var utility := EraApp.get_utility(SaveUtility.NAME) as SaveUtility
+## var result: Dictionary = utility.save_snapshot(1, EraApp.game_model.to_snapshot())
+## [/codeblock]
+##
+## [color=red][i]✗Error: 返回 [code]{ok: false, path, error}[/code]，error 是中文原因，通常是存档文件打不开。[/i][/color]
 func save_snapshot(slot: int, snapshot: GameSnapshot) -> Dictionary:
 	var path := slot_path(slot)
 	var book_dict := {"characters": []}
 	var protagonist_id := &"player"
-	if snapshot != null and snapshot.character_book != null:
-		book_dict = snapshot.character_book.to_save_dict()
-		protagonist_id = snapshot.character_book.protagonist_id
 	var payload := {
 		"save_version": SAVE_VERSION,
 		"min_supported": MIN_SUPPORTED,
@@ -64,6 +113,11 @@ func save_snapshot(slot: int, snapshot: GameSnapshot) -> Dictionary:
 		"protagonist_id": String(protagonist_id),
 		"book": book_dict,
 	}
+	
+	if snapshot != null and snapshot.character_book != null:
+		book_dict = snapshot.character_book.to_save_dict()
+		protagonist_id = snapshot.character_book.protagonist_id
+	
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return {"ok": false, "path": path, "error": "无法写存档文件：%s" % path}
@@ -72,9 +126,22 @@ func save_snapshot(slot: int, snapshot: GameSnapshot) -> Dictionary:
 	return {"ok": true, "path": path, "error": ""}
 
 
-## 读存档（模型版）：解析成功后回灌 [param model]（apply_snapshot，广播 snapshot 事件）。
-## 返回 [code]{ok: bool, state: GameSnapshot, error: String, warnings: Array[String]}[/code]——
-## state 是解析出的全新快照实例（失败为 null），调用方可直接取数（两用）。
+## 读存档，模型版。
+##
+## [param slot]： 存档槽位编号。
+##
+## [param model]： 要回灌的游戏模型，传 [code]null[/code] 时只解析不回灌。
+##
+## 解析成功后调用 [method GameModel.apply_snapshot] 回灌模型，并广播 [member GameModel.snapshot_applied]。[br]
+## 返回的 [code]state[/code] 是解析出的全新快照实例，调用方可以直接取数。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## var utility := EraApp.get_utility(SaveUtility.NAME) as SaveUtility
+## var result: Dictionary = utility.load_into_model(1, EraApp.game_model)
+## [/codeblock]
+##
+## [color=red][i]✗Error: 返回 [code]{ok: false, state: null, error, warnings}[/code]，失败时模型不会被改动。[/i][/color]
 func load_into_model(slot: int, model: GameModel) -> Dictionary:
 	var result := load_snapshot(slot)
 	if bool(result.get("ok", false)) and model != null:
@@ -82,9 +149,22 @@ func load_into_model(slot: int, model: GameModel) -> Dictionary:
 	return result
 
 
-## 读存档（快照版）：只解析不回灌；命令层与测试共用。
-## 失败时 ok=false 且 error 带中文文案；成功时 warnings 汇总宽容读取警告
-## （也已 push_warning）。返回的 state 是全新实例。
+## 读存档，快照版。
+##
+## [param slot]： 存档槽位编号。
+##
+## 只解析不回灌，命令层与测试共用。[br]
+## 读取采用宽容策略，缺失补默认，未知键汇总成警告，这些警告同时 push_warning。[br]
+## 版本低于 [constant MIN_SUPPORTED] 的存档会被拒载，返回的 [code]state[/code] 是全新实例。
+##
+## [color=skyblue]✪ExampleCode：[/color]
+## [codeblock]
+## var utility := EraApp.get_utility(SaveUtility.NAME) as SaveUtility
+## var result: Dictionary = utility.load_snapshot(1)
+## var state: GameSnapshot = result.get("state")
+## [/codeblock]
+##
+## [color=red][i]✗Error: 返回 [code]{ok: false, state: null, error, warnings}[/code]，error 常见的是存档不存在、不是合法 JSON、版本过旧。[/i][/color]
 func load_snapshot(slot: int) -> Dictionary:
 	var path := slot_path(slot)
 	if not FileAccess.file_exists(path):
@@ -94,7 +174,7 @@ func load_snapshot(slot: int) -> Dictionary:
 		return _fail("存档损坏（不是合法 JSON）：%s" % path)
 	var save_dict: Dictionary = parsed
 
-	# 版本门禁：过旧拒载；缺 save_version 视为 0。
+	# 版本检查：过旧拒载；缺 save_version 视为 0。
 	var save_version := int(save_dict.get("save_version", 0))
 	if save_version < MIN_SUPPORTED:
 		return _fail("存档版本过旧（v%d < 最低支持 v%d），拒绝载入：%s" % [save_version, MIN_SUPPORTED, path])
