@@ -10,7 +10,7 @@ extends Node
 const CHARSET_PATH := "res://tools/font/charset.txt"
 const MISSING_PATH := "res://tools/font/charset_missing.txt"
 const EXPECTED_FONT_NAME := "GE Mono SC"
-const EXPECTED_LINE_HEIGHT := 22.0
+const EXPECTED_LINE_HEIGHT := 32.0
 ## 不可见字符与格式类字符不参与 advance 断言，宽度为 0 也算合法。
 const INVISIBLE_RANGES := [Vector2i(0x200B, 0x200F), Vector2i(0x2028, 0x202F),
 	Vector2i(0x2060, 0x206F), Vector2i(0xFE00, 0xFE0F), Vector2i(0xFEFF, 0xFEFF)]

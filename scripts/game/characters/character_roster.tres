@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CharacterRoster" format=3 uid="uid://qftcsqiutppk"]
+
+[ext_resource type="Resource" uid="uid://cxf7rxtb05khn" path="res://scripts/game/characters/character_resources/id_00_player.tres" id="1_player"]
+[ext_resource type="Resource" uid="uid://ct8coyodrsckv" path="res://scripts/game/characters/character_resources/id_01_asuna.tres" id="2_asuna"]
+[ext_resource type="Script" uid="uid://cxwgxngc0absa" path="res://scripts/engine/character/character_roster.gd" id="2_io51y"]
+[ext_resource type="Resource" uid="uid://cxqao3py23q6f" path="res://scripts/game/characters/character_resources/id_02_hoshino.tres" id="3_hoshino"]
+[ext_resource type="Script" uid="uid://vugf6mjds2ur" path="res://scripts/engine/character/character.gd" id="4_char_script"]
+
+[resource]
+script = ExtResource("2_io51y")
+characters = Array[ExtResource("4_char_script")]([ExtResource("1_player"), ExtResource("2_asuna"), ExtResource("3_hoshino")])
+metadata/_custom_type_script = "uid://cxwgxngc0absa"

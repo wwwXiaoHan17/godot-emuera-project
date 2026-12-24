@@ -5,3 +5,4 @@
 
 - [Emuera](https://gitlab.com/EvilMask/emuera.em/-/tree/master/Emuera?ref_type=heads)
 - [EraElectron](https://gitgud.io/umaera/engine/era-electron/-/releases)
+- [QFramework-GDScript](https://github.com/liangxiegame/QFramework)

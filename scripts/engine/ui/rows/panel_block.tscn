@@ -1,8 +1,0 @@
-[gd_scene format=3]
-
-[ext_resource type="Script" uid="uid://csdtxxcpe5g2x" path="res://scripts/engine/ui/rows/panel_block.gd" id="1_block"]
-
-[node name="PanelBlock" type="Control"]
-layout_mode = 3
-anchors_preset = 0
-script = ExtResource("1_block")

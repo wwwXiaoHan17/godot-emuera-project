@@ -6,7 +6,7 @@
 字符（例如 2026-11 标题屏的 ⬡）。本脚本补上这道构建期防线。
 
 真源：tools/font/charset.txt（由 rebuild_font.py 生成）。
-范围：默认 game/ 与 scripts/ 下的 .gd/.tscn/.tres/.erb；跳过注释行（strip 后以 # 开头）。
+范围：默认 scripts/（含 scripts/game/）下的 .gd/.tscn/.tres/.erb；跳过注释行（strip 后以 # 开头）。
 退出码：0 = 无命中；1 = 有命中（可作 CI 闸门）。
 
 用法：
@@ -23,7 +23,7 @@ import unicodedata
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-DEFAULT_ROOTS = ("game", "scripts")
+DEFAULT_ROOTS = ("scripts",)
 DEFAULT_EXTS = (".gd", ".tscn", ".tres", ".erb")
 CHARSET_PATH = os.path.join("tools", "font", "charset.txt")
 

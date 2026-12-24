@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Character" format=3 uid="uid://ct8coyodrsckv"]
+
+[ext_resource type="Script" uid="uid://bnqqeoa04ywiv" path="res://scripts/engine/character/character_component.gd" id="1_gudi7"]
+[ext_resource type="Script" uid="uid://d2c77nuk8suc7" path="res://scripts/game/characters/character_components/character_kojo_components/asuna_kojo_component.gd" id="2_wypqh"]
+[ext_resource type="Script" uid="uid://vugf6mjds2ur" path="res://scripts/engine/character/character.gd" id="3_hnc6i"]
+
+[sub_resource type="Resource" id="Resource_xtpaf"]
+script = ExtResource("2_wypqh")
+metadata/_custom_type_script = "uid://d2c77nuk8suc7"
+
+[resource]
+script = ExtResource("3_hnc6i")
+id = &"Asuna"
+display_name = "结成 明日奈"
+call_name = "明日奈"
+components = Array[ExtResource("1_gudi7")]([SubResource("Resource_xtpaf")])
+metadata/_custom_type_script = "uid://vugf6mjds2ur"

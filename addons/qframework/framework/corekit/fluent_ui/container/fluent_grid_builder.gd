@@ -1,7 +1,14 @@
 class_name FluentGridBuilder extends AbstractViewBuilder
 
-func columns(_columns:int)->FluentGridBuilder:
-	property_setters.append(func(g:GridContainer): g.columns = _columns)
+func columns(count:int)->FluentGridBuilder:
+	property_setters.append(func(g:GridContainer): g.columns = maxi(1, count))
+	return self
+
+func separation(value:int)->FluentGridBuilder:
+	property_setters.append(func(g:GridContainer):
+		g.add_theme_constant_override("h_separation", value)
+		g.add_theme_constant_override("v_separation", value)
+	)
 	return self
 
 func build():	

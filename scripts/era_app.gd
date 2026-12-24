@@ -1,50 +1,35 @@
 extends Architecture
-## Era 的 QFramework 架构。
+## Era 的 QFramework 架构入口。
 ##
-## Autoload 短名是 EraApp。[br]
-## QF 官方挂法：架构本身是 Autoload，短名 EraApp，类名为 XxxArchitecture。[br]
-## 内容 / 测试统一从 [code]EraApp[/code] 取数：
-## [codeblock]
-## var game := EraApp.game_model
-## var book := EraApp.character_utility.ensure(null)
-## EraApp.game_model.set_character_book(book)
-## [/codeblock]
-## 注册 [GameModel] / [SaveUtility] / [CharacterUtility]，调试构建额外注册 [DebugSystem]。
+## 自动加载短名为 [code]EraApp[/code]，统一注册 Model、System 和 Utility。[br]
+## 游戏流程由继承 [AbstractCommand] 的命令组成，用 [method run_flow] 驱动：
+## 命令的 [method AbstractCommand.execute] 返回下一个命令实例表示接力，返回 null 表示结束。
 
-## 类型化访问器：读态走这几个入口。
-var game_model: GameModel:
-	get:
-		return get_model(GameModel.NAME) as GameModel
-
-var save_utility: SaveUtility:
-	get:
-		return get_utility(SaveUtility.NAME) as SaveUtility
-
-var character_utility: CharacterUtility:
-	get:
-		return get_utility(CharacterUtility.NAME) as CharacterUtility
-
-## DEBUG 系统。只在调试构建注册，release 里为 null。
-var debug_system: DebugSystem:
-	get:
-		return get_system(DebugSystem.NAME) as DebugSystem
+signal flow_finished
 
 
-## 注册架构需要的 Model、System 和 Utility。
+
+## 注册架构需要的 Model、System 和 Utility，由框架自动调用。
+func init() -> void:
+	register_utility(SaveUtility.new())
+	register_utility(CharacterUtility.new())
+	register_model(GameModel.new())
+	register_system(ScreenSystem.new())
+
+
+## 启动一串命令流程，逐个执行直到某个命令返回 null。
 ##
-## 由框架在 [code]EraApp[/code] 进入场景树后自动调用，业务代码不要自己调。[br]
-## 注册 [GameModel] 以及 [SaveUtility] 与 [CharacterUtility]，调试构建额外注册 [DebugSystem]。
-##
-## [color=yellow][i]⚠︎Warning： 重复调用会换上新实例，已注册对象上的状态随之丢失。[/i][/color]
+## [param first_command]： 第一个命令实例。
 ##
 ## [color=skyblue]✪ExampleCode：[/color]
 ## [codeblock]
-## # 由 QF 架构在注册后自动调用，业务代码不需要手动调。
+## EraApp.run_flow(TitleCommand.new())
 ## [/codeblock]
-func init() -> void:
-	register_model(GameModel.new())
-	register_utility(SaveUtility.new())
-	register_utility(CharacterUtility.new())
-	
-	if OS.is_debug_build():
-		register_system(DebugSystem.new())
+func begin_first_command(command: AbstractEventCommand) -> void:
+	var current: AbstractEventCommand = command
+	while current != null:
+		current = await send_command(current) as AbstractEventCommand
+	flow_finished.emit()
+
+func send_event_command(command: AbstractEventCommand)->void:
+	send_command(command)

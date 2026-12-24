@@ -1,38 +1,54 @@
 extends Node
-## 校验调色板与游戏状态这两个基础部件。
-##
-## 调色板与游戏状态都是 Resource。[br]
-## 成功时打印 CHECK OK 并退出码 0，失败时打印 CHECK FAIL 并退出码 1。
+## 校验 QFramework 架构装配、调色板和角色名册装配。
 
-const PaletteScript := preload("res://scripts/engine/ui/era_palette.gd")
-const StateScript := preload("res://scripts/engine/data/game_snapshot.gd")
+const PaletteScript := preload("res://scripts/engine/ui/palette.gd")
 
 
 func _ready() -> void:
 	var failures: Array[String] = []
 
-	# 1) 调色板：能加载、是 EraPalette、四个颜色合理
-	var palette: Resource = load("res://scripts/engine/ui/era_palette.tres")
-	if palette == null:
-		failures.append("调色板 era_palette.tres 没加载到")
-	elif not (palette is PaletteScript):
-		failures.append("调色板脚本不是 era_palette.gd")
+	var palette: Resource = load("res://scripts/engine/ui/palette.tres")
+	if palette == null or not (palette is PaletteScript):
+		failures.append("调色板没加载到或脚本不对")
 	else:
 		if palette.normal.v < 0.9:
 			failures.append("normal 应该是亮色")
 		if palette.dim.a >= palette.normal.a:
-			failures.append("dim 应该比 normal 暗/透明")
+			failures.append("dim 应该比 normal 暗")
 		if palette.accent == palette.normal:
 			failures.append("accent 不能和 normal 一样")
 		if palette.danger.r <= palette.danger.b:
 			failures.append("danger 应该偏红")
 
-	# 2) 状态：角色表存在且初始为空
-	var state: GameSnapshot = StateScript.new()
-	if state.character_book == null:
-		failures.append("GameSnapshot.character_book 不应为 null")
-	elif state.character_book.characters.size() != 0:
-		failures.append("GameSnapshot.character_book 初始应为空")
+	if EraApp.game_model == null:
+		failures.append("EraApp.game_model 未注册")
+	if EraApp.screen == null:
+		failures.append("EraApp.screen 未注册")
+	if EraApp.save_utility == null:
+		failures.append("EraApp.save_utility 未注册")
+	if EraApp.character_utility == null:
+		failures.append("EraApp.character_utility 未注册")
+
+	var game: GameModel = EraApp.get_model(GameModel.NAME)
+	var day_events: Array = []
+	game.day_changed.register(func(v: int): day_events.append(v))
+	game._set_day(5)
+	if game.day != 5 or day_events != [5]:
+		failures.append("day_changed 通知不对：%s" % str(day_events))
+
+	game.set_flag(&"quest", 3)
+	if game.get_flag(&"quest") != 3:
+		failures.append("GameModel 全局标记读写失败")
+	game.remove_flag(&"quest")
+	if game.get_flag(&"quest", -1) != -1:
+		failures.append("GameModel 全局标记删除失败")
+
+	var table: CharacterTable = EraApp.get_utility(CharacterUtility.NAME).build_table()
+	if table.find(&"player") == null or table.find(&"Asuna") == null or table.find(&"Hoshino") == null:
+		failures.append("角色名册未装配 player、Asuna、Hoshino")
+	var asuna := table.find(&"Asuna")
+	if asuna != null and not (asuna.get_component(AbstractKojoComponent) is AsunaKojoComponent):
+		failures.append("明日奈应带 AsunaKojoComponent，且能按基类 AbstractKojoComponent 取出")
 
 	if failures.is_empty():
 		print("CHECK OK")

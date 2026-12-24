@@ -21,6 +21,8 @@ desktop.ini
 # Logs and temporary files
 *.log
 *.tmp
+__pycache__/
+*.pyc
 
 # AI 产物 / 工作快照（用户手写的更新日志仍要入库）
 /docs/*

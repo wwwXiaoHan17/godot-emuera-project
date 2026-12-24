@@ -5,6 +5,21 @@
 	- 在编写变量名的时候，禁止出现无意义的、不专业的词汇。
 	- 如果是同种功能的函数、类，最好保持变量和函数命名保持统一格式。
 	- 写代码时最好保持和写Python一样的规范。例如：变量命名在函数或者类的最上面，不发生变化的数据最好存为const等。
+- 命名规范
+	- 目录分工：框架层放 `scripts/` 下的 `models`、`systems`、`utilities`、`engine`；命令统一放 `scripts/commands`；游戏内容与资源统一放 `scripts/game`。禁止混用顶层 `game` 和 `scripts/game` 两个目录。
+	- 类名与文件名：类名使用纯驼峰 `PascalCase`，不夹下划线、不夹编号段、不用下划线做分隔。文件名是类名的 `snake_case`，不加 `_script` 之类的多余后缀。例如类 `AsunaKojoComponent` 对应文件 `asuna_kojo_component.gd`。
+	- 抽象类：使用 `Abstract` 前缀，例如 `AbstractEventCommand`、`AbstractKojoComponent`（遵循 QFramework 的命名习惯）。
+	- 前缀一致：同一个继承树上的类保持相同的前缀风格。业务领域类不加 `Era` 前缀，例如基类叫 `CharacterComponent`，子类叫 `HealthComponent` 而不是 `EraHealthComponent`。屏幕、调色板同样叫 `ScreenSystem`、`Palette`。
+	- 一个概念只用一种拼写：称呼统一写 `call_name`（不写 `callname` 或 `set_callname`）；角色编号统一叫 `id`（类型交给 `StringName` 声明，字段名不带 `_str` 后缀）；字典类字段不滥用 `Table` 词缀（`Table` 只用于角色表这类集合）。
+	- 方法动词表，同义动作必须使用同一个动词：
+		- 读取与设置成对使用 `get_` 与 `set_`：例如 `get_flag` 与 `set_flag`、`get_relation` 与 `set_relation`、`get_protagonist` 与 `set_protagonist`。
+		- 增加与移除成对使用 `add_` 与 `remove_`：例如 `add_component` 与 `remove_component`、`add_relation` 与 `remove_flag`。
+		- 集合中按编号查找对象用 `find`：例如 `CharacterTable.find(id)` 与 `GameModel.find_character(id)`。
+		- 判断是否存在用 `has_`：例如 `has_component`。
+		- 会挂起等待玩家输入的方法统一用 `wait_` 前缀：例如 `ScreenSystem` 的 `wait_input` 与 `wait_key`；向屏幕追加内容用 `append`，清屏用 `clear`。
+		- 不在方法名后面硬拼介词变体：不写 `relation_to`、`callname_for` 这类与 `set_relation`、`get_call_name` 不对仗的名字。
+	- 参数与变量命名统一：同一个参数在不同方法里用同一个名字，例如角色编号参数统一叫 `id`，关系目标编号参数统一叫 `target_id`，组件参数统一叫 `component` 或简写一致。局部变量名表达含义，不写单字母无意义变量。
+	- 注释与旧名清理：重命名之后同步更新 `[member]`、`[method]` 引用、示例代码和错误提示字符串；注释只写当前代码的事实，不记录“原名是什么、这次为什么改名”等改动历史。
 - Godot的文档注释规范
 	- Godot的文档注释使用的是BBCode，而非Markdown。
 	- 类文档开头的第一句话类似于Markdown的H1，最好只写一句话保持精简。

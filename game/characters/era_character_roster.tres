@@ -1,8 +1,0 @@
-[gd_resource type="Resource" script_class="EraCharacterRoster" format=3 uid="uid://qftcsqiutppk"]
-
-[ext_resource type="Script" uid="uid://vugf6mjds2ur" path="res://scripts/engine/character/character.gd" id="1_cvccy"]
-[ext_resource type="Script" uid="uid://cxwgxngc0absa" path="res://scripts/engine/character/era_character_roster_script.gd" id="2_io51y"]
-
-[resource]
-script = ExtResource("2_io51y")
-metadata/_custom_type_script = "uid://cxwgxngc0absa"
