@@ -1,5 +1,7 @@
 class_name FluentUI
 
+static func control()->FluentControlBuilder:return FluentControlBuilder.new()
+
 static func panel()->FluentPanelBuilder:return FluentPanelBuilder.new()
 
 static func vbox()->FluentVBoxBuilder:return FluentVBoxBuilder.new()

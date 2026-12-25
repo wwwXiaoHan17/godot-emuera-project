@@ -16,8 +16,8 @@ const ART_LINES := [
 
 
 func execute():
-	var screen_system: ScreenSystem = EraApp.get_system(ScreenSystem.NAME)
-	
+	var screen_system := EraApp.get_system(ScreenSystem.NAME) as ScreenSystem
+
 	screen_system.clear()
 	screen_system.append(FluentUI.vbox().min_size(0, 60))
 	screen_system.append(FluentUI.h_separator())
@@ -40,7 +40,7 @@ func execute():
 		0:
 			return FirstGameCommand.new()
 		1:
-			var result: Dictionary = EraApp.save_utility.load_game(1)
+			var result: Dictionary = await architecture.send_command(LoadGameCommand.new(1))
 			if bool(result.get("ok", false)):
 				return FirstGameCommand.new()
 			screen_system.append(FluentUI.label().text(str(result.get("error", "读档失败"))).color(ScreenSystem.PALETTE.danger))
@@ -51,5 +51,5 @@ func execute():
 			await screen_system.wait_key()
 			return TitleCommand.new()
 		3:
-			return null
+			return TestCommand.new()
 	return null

@@ -1,5 +1,5 @@
 extends Node
-## 校验 QFramework 架构装配、调色板和角色名册装配。
+## 校验 QFramework 架构装配、调色板、全局数据命令与角色名册装配。
 
 const PaletteScript := preload("res://scripts/engine/ui/palette.gd")
 
@@ -20,30 +20,33 @@ func _ready() -> void:
 		if palette.danger.r <= palette.danger.b:
 			failures.append("danger 应该偏红")
 
-	if EraApp.game_model == null:
-		failures.append("EraApp.game_model 未注册")
-	if EraApp.screen == null:
-		failures.append("EraApp.screen 未注册")
-	if EraApp.save_utility == null:
-		failures.append("EraApp.save_utility 未注册")
-	if EraApp.character_utility == null:
-		failures.append("EraApp.character_utility 未注册")
+	var game := EraApp.get_model(GameModel.NAME) as GameModel
+	var screen := EraApp.get_system(ScreenSystem.NAME) as ScreenSystem
+	var save_utility := EraApp.get_utility(SaveUtility.NAME) as SaveUtility
+	var character_system := EraApp.get_system(CharacterSystem.NAME) as CharacterSystem
+	if game == null:
+		failures.append("GameModel 未注册")
+	if screen == null:
+		failures.append("ScreenSystem 未注册")
+	if save_utility == null:
+		failures.append("SaveUtility 未注册")
+	if character_system == null:
+		failures.append("CharacterSystem 未注册")
 
-	var game: GameModel = EraApp.get_model(GameModel.NAME)
 	var day_events: Array = []
-	game.day_changed.register(func(v: int): day_events.append(v))
-	game._set_day(5)
+	game.day_changed.register(func(value: int): day_events.append(value))
+	await EraApp.send_command(SetDayCommand.new(5))
 	if game.day != 5 or day_events != [5]:
-		failures.append("day_changed 通知不对：%s" % str(day_events))
+		failures.append("SetDayCommand 与 day_changed 通知不对：%s" % str(day_events))
 
-	game.set_flag(&"quest", 3)
-	if game.get_flag(&"quest") != 3:
-		failures.append("GameModel 全局标记读写失败")
-	game.remove_flag(&"quest")
-	if game.get_flag(&"quest", -1) != -1:
-		failures.append("GameModel 全局标记删除失败")
+	await EraApp.send_command(SetFlagCommand.new(&"quest", 3))
+	if int(await EraApp.send_query(GetFlagQuery.new(&"quest", -1))) != 3:
+		failures.append("全局标记 Command/Query 读写失败")
+	await EraApp.send_command(RemoveFlagCommand.new(&"quest"))
+	if int(await EraApp.send_query(GetFlagQuery.new(&"quest", -1))) != -1:
+		failures.append("全局标记删除失败")
 
-	var table: CharacterTable = EraApp.get_utility(CharacterUtility.NAME).build_table()
+	var table: CharacterTable = character_system.build_table()
 	if table.find(&"player") == null or table.find(&"Asuna") == null or table.find(&"Hoshino") == null:
 		failures.append("角色名册未装配 player、Asuna、Hoshino")
 	var asuna := table.find(&"Asuna")

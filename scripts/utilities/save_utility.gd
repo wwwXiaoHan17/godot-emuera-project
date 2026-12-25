@@ -2,7 +2,7 @@ class_name SaveUtility
 extends AbstractUtility
 ## JSON 存档读写工具。
 ##
-## 挂在 QFramework 的 Utility 层，直接读写 [GameModel]。[br]
+## 挂在 QFramework 的 Utility 层，只负责文件读写、JSON 解析与角色数据序列化，不修改 [GameModel]。[br]
 ## 存档文件保存在 user://save_slot编号.json。
 
 const NAME: String = "SaveUtility"
@@ -30,33 +30,38 @@ static func slot_path(slot: int) -> String:
 	return "user://save_slot%d.json" % slot
 
 
-## 把当前 GameModel 写入指定槽位，返回带 ok 字段的结果字典。
+## 把当前 GameModel 的角色与全局数据写入指定槽位，返回带 ok 字段的结果字典。
 ##
 ## [param slot]： 槽位编号。
 ##
 ## [color=skyblue]✪ExampleCode：[/color]
 ## [codeblock]
-## EraApp.save_utility.save_game(1)
+## var save_utility := EraApp.get_utility(SaveUtility.NAME) as SaveUtility
+## save_utility.save_game(1)
 ## [/codeblock]
 func save_game(slot: int) -> Dictionary:
 	var model := get_model(GameModel.NAME) as GameModel
+	var table := model.character_table
 	var path := slot_path(slot)
 	var flags_json := {}
+	var characters_json: Array = []
+	var payload: Dictionary = {}
+	var file: FileAccess = null
 	for key in model.flags:
 		flags_json[String(key)] = model.flags[key]
-	var characters_json: Array = []
-	for character in model.character_table.characters:
-		if character != null:
-			characters_json.append(_character_to_dict(character))
+	if table != null:
+		for character in table.characters:
+			if character != null:
+				characters_json.append(_character_to_dict(character))
 
-	var payload := {
+	payload = {
 		"save_version": SAVE_VERSION,
 		"day": model.day,
 		"flags": flags_json,
-		"protagonist_id": String(model.character_table.protagonist_id),
+		"protagonist_id": String(table.protagonist_id) if table != null else "",
 		"characters": characters_json,
 	}
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	file = FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return {"ok": false, "path": path, "error": "无法写入存档文件"}
 	file.store_string(JSON.stringify(payload, "\t"))
@@ -64,51 +69,60 @@ func save_game(slot: int) -> Dictionary:
 	return {"ok": true, "path": path, "error": ""}
 
 
-## 从指定槽位读档并回灌 GameModel，失败时模型保持不变。
+## 读取并解析指定槽位的存档文件，只返回解析结果，不修改 [GameModel]。
 ##
 ## [param slot]： 槽位编号。
 ##
 ## [color=skyblue]✪ExampleCode：[/color]
 ## [codeblock]
-## var result := EraApp.save_utility.load_game(1)
-## print(result.get("ok", false))
+## var save_utility := EraApp.get_utility(SaveUtility.NAME) as SaveUtility
+## var parsed := save_utility.load_game(1)
+## print(parsed.get("ok", false))
 ## [/codeblock]
+##
+## [color=#98FB98][i]ⓘNotice：成功时结果字典额外带有 day、flags、table 字段；游戏内读档请发送 LoadGameCommand 统一回灌。[/i][/color]
 func load_game(slot: int) -> Dictionary:
-	var model := get_model(GameModel.NAME) as GameModel
 	var path := slot_path(slot)
+	var json := JSON.new()
+	var data: Dictionary = {}
+	var version := 0
+	var table := CharacterTable.new()
+	var raw_chars: Variant = null
+	var saved_protagonist: StringName = &"player"
+	var loaded_flags: Dictionary[StringName, int] = {}
+	var raw_flags: Variant = null
 	if not FileAccess.file_exists(path):
 		return {"ok": false, "error": "存档不存在"}
-	var json := JSON.new()
 	if json.parse(FileAccess.get_file_as_string(path)) != OK or not (json.data is Dictionary):
 		return {"ok": false, "error": "存档不是合法 JSON"}
-	var data: Dictionary = json.data
-	var version := int(data.get("save_version", 0))
+	data = json.data
+	version = int(data.get("save_version", 0))
 	if version < MIN_SUPPORTED:
 		return {"ok": false, "error": "存档版本过旧"}
 
-	var table := CharacterTable.new()
-	var raw_chars: Variant = data.get("characters", [])
+	raw_chars = data.get("characters", [])
 	if raw_chars is Array:
 		for item in raw_chars:
 			if item is Dictionary:
 				var character := _character_from_dict(item)
 				if character != null:
 					table.add(character)
-	var saved_protagonist := StringName(str(data.get("protagonist_id", &"player")))
+	saved_protagonist = StringName(str(data.get("protagonist_id", &"player")))
 	if table.find(saved_protagonist) != null:
-		table.protagonist_id = saved_protagonist
+		table.set_protagonist(saved_protagonist)
 
-	var loaded_flags: Dictionary[StringName, int] = {}
-	var raw_flags: Variant = data.get("flags", {})
+	raw_flags = data.get("flags", {})
 	if raw_flags is Dictionary:
 		for key in raw_flags:
 			loaded_flags[StringName(str(key))] = int(raw_flags[key])
 
-	model.flags = loaded_flags
-	model.current_target = null
-	model.set_character_table(table)
-	model._set_day(int(data.get("day", 1)))
-	return {"ok": true, "error": ""}
+	return {
+		"ok": true,
+		"error": "",
+		"day": int(data.get("day", 1)),
+		"flags": loaded_flags,
+		"table": table,
+	}
 
 
 func _character_to_dict(character: Character) -> Dictionary:

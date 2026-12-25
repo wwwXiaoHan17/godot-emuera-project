@@ -3,7 +3,7 @@ extends AbstractModel
 ## 游戏数据模型。
 ##
 ## 挂在 QFramework 的 Model 层，保存天数、全局标记、角色表和当前交互对象。[br]
-## 数据修改使用本类方法，订阅通知使用对应的 [EasyEvent]。
+## 角色规则与角色操作统一由 [CharacterSystem] 处理，天数与全局标记通过对应 Command 修改。
 
 const NAME: String = "GameModel"
 
@@ -15,10 +15,11 @@ var current_target: Character
 ## 玩家主角编号，实时读角色表。
 var protagonist_id: StringName:
 	get:
-		return character_table.protagonist_id
+		return character_table.protagonist_id if character_table != null else &""
 
 var day_changed: EasyEvent = EasyEvent.new()
 var flags_changed: EasyEvent = EasyEvent.new()
+var character_table_changed: EasyEvent = EasyEvent.new()
 var target_changed: EasyEvent = EasyEvent.new()
 
 
@@ -95,69 +96,3 @@ func init() -> void:
 #func _remove_flag(key: StringName) -> void:
 #	flags.erase(key)
 #	flags_changed.trigger(key)
-
-
-### 替换整个角色表。
-###
-### [param table]： 新的角色表，传 null 时忽略。
-###
-### [color=skyblue]✪ExampleCode：[/color]
-### [codeblock]
-### game_model.set_character_table(table)
-### [/codeblock]
-#func _set_character_table(table: CharacterTable) -> void:
-#	if table == null:
-#		return
-#	character_table = table
-
-
-### 按编号查找角色。
-###
-### [param id]： 角色编号。
-###
-### [color=skyblue]✪ExampleCode：[/color]
-### [codeblock]
-### var asuna := game_model.find_character(&"Asuna")
-### [/codeblock]
-#func _find_character(id: StringName) -> Character:
-#	if character_table == null:
-#		return null
-#	return character_table.find(id)
-
-
-## 取当前主角角色。
-##
-## [color=skyblue]✪ExampleCode：[/color]
-## [codeblock]
-## print(game_model.get_protagonist())
-## [/codeblock]
-func _get_protagonist() -> Character:
-	if character_table == null:
-		return null
-	return character_table.find(character_table.protagonist_id)
-
-
-## 改绑主角。
-##
-## [param id]： 新主角编号。
-##
-## [color=skyblue]✪ExampleCode：[/color]
-## [codeblock]
-## game_model.set_protagonist(&"player")
-## [/codeblock]
-func _set_protagonist(id: StringName) -> void:
-	if character_table != null:
-		character_table.set_protagonist(id)
-
-
-## 设置当前交互对象，对应 Emuera 的 TARGET。
-##
-## [param character]： 新的交互对象，可以为 null。
-##
-## [color=skyblue]✪ExampleCode：[/color]
-## [codeblock]
-## game_model.set_target(character)
-## [/codeblock]
-func _set_target(character: Character) -> void:
-	current_target = character
-	target_changed.trigger(current_target)
