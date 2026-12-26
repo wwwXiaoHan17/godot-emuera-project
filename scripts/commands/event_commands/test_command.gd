@@ -42,8 +42,18 @@ class TestTextureRectCommand extends AbstractEventCommand:
 
 class TestUICommand extends AbstractEventCommand:
 	func execute():
+		var screen_system: ScreenSystem = get_system(ScreenSystem.NAME)
 		var control = FluentUI.control()
-		var demo
+		var panel_1 = FluentUI.panel().size(110, 256).position(0, 450)
+		var panel_2 = FluentUI.panel().size(20 + 256 + 20, 256).position(0, 450)
+		var center_container = FluentUI.center()
+		var texture_rect = FluentUI.texture_rect().texture(load("res://assets/hoshino.png")).custom_maximum_size(256, 256)
+		
+		
+		panel_2.child(center_container)
+		center_container.child(texture_rect)
+		control.child([panel_1, panel_2])
+		screen_system.append(control)
 
 func execute():
 	var screen_system: ScreenSystem = get_system(ScreenSystem.NAME)
@@ -51,12 +61,15 @@ func execute():
 	screen_system.append(FluentUI.button().text("测试脱离VBoxContainer控制的组件").option(0, true))
 	screen_system.append(FluentUI.button().text("测试wait系功能").option(1, true))
 	screen_system.append(FluentUI.button().text("测试TextureRectBuilder功能").option(2, true))
+	screen_system.append(FluentUI.button().text("实际UI场景搭建测试").option(3, true))
+
 	
 	
 	match await screen_system.wait_input():
 		0: return TestControlCommand.new()
 		1: return TestWaitCommand.new()
 		2: return TestTextureRectCommand.new()
+		3: return TestUICommand.new()
 
 
 

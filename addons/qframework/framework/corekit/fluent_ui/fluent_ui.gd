@@ -9,7 +9,9 @@ static func vbox()->FluentVBoxBuilder:return FluentVBoxBuilder.new()
 static func hbox()->FluentHBoxBuilder:return FluentHBoxBuilder.new()
 	
 static func grid()->FluentGridBuilder:return FluentGridBuilder.new()
-	
+
+static func center()->FluentCenterBuilder:return FluentCenterBuilder.new()
+
 static func h_separator()->FluentHSeparatorBuilder:return FluentHSeparatorBuilder.new()
 	
 static func v_separator()->FluentVSeparatorBuilder:return FluentVSeparatorBuilder.new()
