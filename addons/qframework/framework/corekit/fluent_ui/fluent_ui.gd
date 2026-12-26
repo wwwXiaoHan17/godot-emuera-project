@@ -23,3 +23,5 @@ static func text_edit()->FluentTextEditBuilder:return FluentTextEditBuilder.new(
 static func button()->FluentButtonBuilder:return FluentButtonBuilder.new()
 	
 static func check_box()->FluentCheckBoxBuilder:return FluentCheckBoxBuilder.new()
+
+static func texture_rect()->FluentTextureRectBuilder:return FluentTextureRectBuilder.new()

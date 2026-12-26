@@ -6,8 +6,7 @@ func execute():
 	var screen := get_system(ScreenSystem.NAME) as ScreenSystem
 	var character_system := get_system(CharacterSystem.NAME) as CharacterSystem
 	var game_model := get_model(GameModel.NAME) as GameModel
-	var save_utility := get_utility(SaveUtility.NAME) as SaveUtility
-
+	
 	screen.clear()
 
 	screen.append(FluentUI.label().text("欢迎！这是你的首次游戏"))
@@ -22,9 +21,11 @@ func execute():
 			await architecture.send_command(SetFlagCommand.new(&"started", 1))
 
 			screen.append(FluentUI.button().text("回标题").option(0))
-			await screen.wait_input()
-			return TitleCommand.new()
+			
+			match await screen.wait_input():
+				0: return TitleCommand.new()
 		1:
+			var save_utility := get_utility(SaveUtility.NAME) as SaveUtility
 			save_utility.save_game(1)
 			return TitleCommand.new()
 		2:

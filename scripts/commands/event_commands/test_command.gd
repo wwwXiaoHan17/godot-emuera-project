@@ -1,10 +1,63 @@
 class_name TestCommand extends AbstractEventCommand
 
+class TestControlCommand extends AbstractEventCommand:
+	func execute():
+		var screen_system: ScreenSystem = get_system(ScreenSystem.NAME)
+		screen_system.append(FluentUI.label().text("测试项目"))
+		
+		var control_builder = FluentUI.control().size_flags_vertical(Control.SIZE_EXPAND_FILL | Control.SIZE_MAXIMIZE).custom_maximum_size(-1, 200)
+		var panel = FluentUI.panel().size(300, 200)
+		var vbox = FluentUI.vbox()
+		vbox.child(FluentUI.label().text("123"))
+		vbox.child(FluentUI.label().text("123"))
+		vbox.child(FluentUI.label().text("123"))
+		vbox.child(FluentUI.label().text("123"))
+		vbox.child(FluentUI.label().text("123"))
+		
+		panel.child(vbox)
+		control_builder.child(panel)
+		screen_system.append(control_builder)
+		
+		screen_system.append(FluentUI.label().text("123"))
+		return
+
+class TestWaitCommand extends AbstractEventCommand:
+	func execute():
+		var screen_system: ScreenSystem = get_system(ScreenSystem.NAME)
+		screen_system.append(FluentUI.label().text("123"))
+		await screen_system.wait_key()
+		screen_system.append(FluentUI.label().text("456"))
+		await screen_system.wait_key()
+		screen_system.append(FluentUI.label().text("789"))
+
+class TestTextureRectCommand extends AbstractEventCommand:
+	func execute():
+		var screen_system: ScreenSystem = get_system(ScreenSystem.NAME)
+		var control = FluentUI.control()
+		var texture_rect = FluentUI.texture_rect().texture(load("res://assets/hoshino.png")).custom_maximum_size(128, 128).position(12, 30).size(64, 64)
+		
+		control.child(texture_rect)
+		screen_system.append(control)
+		print("[Success] 创建节点成功")
+
+class TestUICommand extends AbstractEventCommand:
+	func execute():
+		var control = FluentUI.control()
+		var demo
+
 func execute():
 	var screen_system: ScreenSystem = get_system(ScreenSystem.NAME)
 	
 	screen_system.append(FluentUI.button().text("测试脱离VBoxContainer控制的组件").option(0, true))
+	screen_system.append(FluentUI.button().text("测试wait系功能").option(1, true))
+	screen_system.append(FluentUI.button().text("测试TextureRectBuilder功能").option(2, true))
+	
 	
 	match await screen_system.wait_input():
-		0: return ListCommand.new()
+		0: return TestControlCommand.new()
+		1: return TestWaitCommand.new()
+		2: return TestTextureRectCommand.new()
+
+
+
 		
