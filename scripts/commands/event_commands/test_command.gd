@@ -43,17 +43,18 @@ class TestTextureRectCommand extends AbstractEventCommand:
 class TestUICommand extends AbstractEventCommand:
 	func execute():
 		var screen_system: ScreenSystem = get_system(ScreenSystem.NAME)
-		var control = FluentUI.control()
-		var panel_1 = FluentUI.panel().size(110, 256).position(0, 450)
-		var panel_2 = FluentUI.panel().size(20 + 256 + 20, 256).position(0, 450)
-		var center_container = FluentUI.center()
+		var h_box_container = FluentUI.hbox().size_flags_vertical(Control.SizeFlags.SIZE_EXPAND_FILL | Control.SizeFlags.SIZE_MAXIMIZE).custom_maximum_size(-1, 800)
+		var blank_1 = FluentUI.control().size_flags_horizontal(Control.SizeFlags.SIZE_EXPAND_FILL).size_flags_stretch_ratio(0.1)
+		var left_panel = FluentUI.panel().size_flags_horizontal(Control.SizeFlags.SIZE_EXPAND_FILL).size_flags_stretch_ratio(1)
+		var right_panel = FluentUI.panel().size_flags_horizontal(Control.SizeFlags.SIZE_EXPAND_FILL).size_flags_stretch_ratio(0.2)
+		var blank_2 = FluentUI.control().size_flags_horizontal(Control.SizeFlags.SIZE_EXPAND_FILL).size_flags_stretch_ratio(0.1)
+		
+		
 		var texture_rect = FluentUI.texture_rect().texture(load("res://assets/hoshino.png")).custom_maximum_size(256, 256)
 		
+		h_box_container.child([blank_1, left_panel, right_panel, blank_2])
 		
-		panel_2.child(center_container)
-		center_container.child(texture_rect)
-		control.child([panel_1, panel_2])
-		screen_system.append(control)
+		screen_system.append(h_box_container)
 
 func execute():
 	var screen_system: ScreenSystem = get_system(ScreenSystem.NAME)
