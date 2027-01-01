@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drnm5u77ckgaj"
-path="res://.godot/imported/hoshino.png-d74ea358fba751c2a5267dd88a578644.ctex"
+uid="uid://xxdymc7fcupa"
+path="res://.godot/imported/【哲风壁纸】云层-云海-晴空.jpg-748843a868a4e0554e803914de274aa6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/hoshino.png"
-dest_files=["res://.godot/imported/hoshino.png-d74ea358fba751c2a5267dd88a578644.ctex"]
+source_file="res://assets/images/【哲风壁纸】云层-云海-晴空.jpg"
+dest_files=["res://.godot/imported/【哲风壁纸】云层-云海-晴空.jpg-748843a868a4e0554e803914de274aa6.ctex"]
 
 [params]
 

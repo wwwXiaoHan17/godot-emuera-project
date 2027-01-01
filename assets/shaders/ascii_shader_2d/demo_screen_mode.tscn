@@ -1,0 +1,65 @@
+[gd_scene format=3 uid="uid://bynuwl5j8qdo7"]
+
+[ext_resource type="Shader" uid="uid://cuse1v8fxh72v" path="res://ascii_shader_2d.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://bf5lyk18i4i6k" path="res://Assets/Texture/fillASCII.png" id="2_ascii"]
+[ext_resource type="Texture2D" uid="uid://dtkg3dclgemie" path="res://Assets/Texture/edgesASCII.png" id="2_quuxd"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_screen_mode"]
+shader = ExtResource("1_shader")
+shader_parameter/_use_screen_texture = true
+shader_parameter/_ascii_tex = ExtResource("2_ascii")
+shader_parameter/_ascii_edge_tex = ExtResource("2_quuxd")
+shader_parameter/_char_size = 8.0
+shader_parameter/_char_count = 10.0
+shader_parameter/_colorize = true
+shader_parameter/_bg_color = Color(0, 0, 0, 1)
+shader_parameter/_luminosity_boost = 1.0
+shader_parameter/_threshold = 0.1
+
+[node name="AsciiScreenModeDemo" type="Node2D" unique_id=1351351296]
+
+[node name="Background" type="ColorRect" parent="." unique_id=205117883]
+offset_right = 1152.0
+offset_bottom = 648.0
+color = Color(0.1, 0.1, 0.14, 1)
+
+[node name="RedSquare" type="ColorRect" parent="." unique_id=649573298]
+offset_left = 120.0
+offset_top = 160.0
+offset_right = 400.0
+offset_bottom = 440.0
+color = Color(0.9, 0.2, 0.2, 1)
+
+[node name="GreenSquare" type="ColorRect" parent="." unique_id=1212342509]
+offset_left = 436.0
+offset_top = 160.0
+offset_right = 716.0
+offset_bottom = 440.0
+color = Color(0.2, 0.9, 0.3, 1)
+
+[node name="BlueSquare" type="ColorRect" parent="." unique_id=239870315]
+offset_left = 752.0
+offset_top = 160.0
+offset_right = 1032.0
+offset_bottom = 440.0
+color = Color(0.25, 0.4, 1, 1)
+
+[node name="YellowBar" type="ColorRect" parent="." unique_id=1525559437]
+offset_left = 436.0
+offset_top = 470.0
+offset_right = 716.0
+offset_bottom = 560.0
+color = Color(1, 0.9, 0.2, 1)
+
+[node name="PostProcess" type="CanvasLayer" parent="." unique_id=1957559977]
+
+[node name="BackBufferCopy" type="BackBufferCopy" parent="PostProcess" unique_id=1928406185]
+copy_mode = 2
+
+[node name="AsciiOverlay" type="ColorRect" parent="PostProcess" unique_id=665258903]
+material = SubResource("ShaderMaterial_screen_mode")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2

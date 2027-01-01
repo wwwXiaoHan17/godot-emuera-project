@@ -1,0 +1,199 @@
+[gd_scene format=3 uid="uid://dlsbibcejxnt2"]
+
+[ext_resource type="Shader" uid="uid://dvnur7g1fx56q" path="res://assets/shaders/ascii_unified/ascii_unified.gdshader" id="1_sh_tex"]
+[ext_resource type="Shader" uid="uid://yi1tk4laly3u" path="res://assets/shaders/ascii_unified/ascii_unified_screen.gdshader" id="2_sh_scr"]
+[ext_resource type="Texture2D" uid="uid://c1p3sftud8f4a" path="res://assets/shaders/ascii_unified/atlas/fill_ascii_8x8_create_by_tool.png" id="2_ul7w6"]
+[ext_resource type="Texture2D" uid="uid://drnm5u77ckgaj" path="res://assets/images/hoshino.png" id="3_src"]
+[ext_resource type="Texture2D" uid="uid://dna0frtklkpn2" path="res://assets/shaders/ascii_unified/atlas/fill_ascii_8x8.png" id="4_fill"]
+[ext_resource type="Texture2D" uid="uid://crf2sqv0huhtr" path="res://assets/shaders/ascii_unified/atlas/edge_ascii_8x8.png" id="5_edge"]
+[ext_resource type="Texture2D" uid="uid://l42pydyvx2cm" path="res://assets/images/Anima_ANIFR_00039_.png" id="7_pec88"]
+
+[sub_resource type="ShaderMaterial" id="mat_texture"]
+shader = ExtResource("1_sh_tex")
+shader_parameter/source_region_enabled = false
+shader_parameter/source_region_rect = Vector4(0, 0, 0, 0)
+shader_parameter/source_hframes = 1
+shader_parameter/source_vframes = 1
+shader_parameter/source_frame = 0
+shader_parameter/source_hflip = false
+shader_parameter/source_vflip = false
+shader_parameter/source_clip_uv = false
+shader_parameter/atlas_region_enabled = false
+shader_parameter/atlas_region_rect = Vector4(0, 0, 0, 0)
+shader_parameter/atlas_hframes = 1
+shader_parameter/atlas_vframes = 1
+shader_parameter/atlas_frame = 0
+shader_parameter/atlas_hflip = false
+shader_parameter/atlas_vflip = false
+shader_parameter/atlas_clip_uv = false
+shader_parameter/char_tex = ExtResource("2_ul7w6")
+shader_parameter/char_size = Vector2(8, 8)
+shader_parameter/char_first_index = 0
+shader_parameter/char_count = 16
+shader_parameter/use_char_order = false
+shader_parameter/char_order = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/char_threshold = 0.1
+shader_parameter/char_use_alpha = false
+shader_parameter/edge_tex = ExtResource("5_edge")
+shader_parameter/edge_char_size = Vector2(8, 8)
+shader_parameter/edge_first_index = 0
+shader_parameter/edge_count = 5
+shader_parameter/use_edge_order = false
+shader_parameter/edge_order = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/grid_mode = 1
+shader_parameter/cell_scale = 1.0000000415625
+shader_parameter/columns = 80
+shader_parameter/sample_mode = 3
+shader_parameter/keep_original_color = true
+shader_parameter/ink_color = Color(0.8, 1, 0.85, 1)
+shader_parameter/background_color = Color(0, 0, 0, 0)
+shader_parameter/invert = false
+shader_parameter/brightness = 1.0
+shader_parameter/alpha_cutoff = 0.5
+shader_parameter/edge_mode = 1
+shader_parameter/edge_samples = 3
+shader_parameter/edge_blur = 0.0
+shader_parameter/edge_threshold = 0.2
+shader_parameter/edge_adaptive = 0.0
+shader_parameter/edge_coherence = 0.5
+shader_parameter/edge_blend = 0.0
+shader_parameter/edge_use_alpha = true
+shader_parameter/edge_color_mode = 1
+shader_parameter/edge_color = Color(1, 1, 1, 1)
+shader_parameter/edge_color_mix = 0.5
+
+[sub_resource type="ShaderMaterial" id="mat_screen"]
+shader = ExtResource("2_sh_scr")
+shader_parameter/source_region_enabled = false
+shader_parameter/source_region_rect = Vector4(0, 0, 0, 0)
+shader_parameter/source_hframes = 1
+shader_parameter/source_vframes = 1
+shader_parameter/source_frame = 0
+shader_parameter/source_hflip = false
+shader_parameter/source_vflip = false
+shader_parameter/source_clip_uv = false
+shader_parameter/atlas_region_enabled = false
+shader_parameter/atlas_region_rect = Vector4(0, 0, 0, 0)
+shader_parameter/atlas_hframes = 1
+shader_parameter/atlas_vframes = 1
+shader_parameter/atlas_frame = 0
+shader_parameter/atlas_hflip = false
+shader_parameter/atlas_vflip = false
+shader_parameter/atlas_clip_uv = false
+shader_parameter/char_tex = ExtResource("4_fill")
+shader_parameter/char_size = Vector2(8, 8)
+shader_parameter/char_first_index = 0
+shader_parameter/char_count = 10
+shader_parameter/use_char_order = false
+shader_parameter/char_order = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/char_threshold = 0.1
+shader_parameter/char_use_alpha = false
+shader_parameter/edge_tex = ExtResource("5_edge")
+shader_parameter/edge_char_size = Vector2(8, 8)
+shader_parameter/edge_first_index = 0
+shader_parameter/edge_count = 5
+shader_parameter/use_edge_order = false
+shader_parameter/edge_order = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/grid_mode = 2
+shader_parameter/cell_scale = 1.0
+shader_parameter/columns = 80
+shader_parameter/sample_mode = 3
+shader_parameter/keep_original_color = true
+shader_parameter/ink_color = Color(0.8, 1, 0.85, 1)
+shader_parameter/background_color = Color(0, 0, 0, 1)
+shader_parameter/invert = false
+shader_parameter/brightness = 1.0
+shader_parameter/alpha_cutoff = 0.5
+shader_parameter/edge_mode = 1
+shader_parameter/edge_samples = 3
+shader_parameter/edge_blur = 0.0
+shader_parameter/edge_threshold = 0.2
+shader_parameter/edge_adaptive = 0.0
+shader_parameter/edge_coherence = 0.5
+shader_parameter/edge_blend = 0.0
+shader_parameter/edge_use_alpha = true
+shader_parameter/edge_color_mode = 0
+shader_parameter/edge_color = Color(1, 1, 1, 1)
+shader_parameter/edge_color_mix = 0.5
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jrgrk"]
+shader = ExtResource("1_sh_tex")
+shader_parameter/source_region_enabled = false
+shader_parameter/source_region_rect = Vector4(0, 0, 0, 0)
+shader_parameter/source_hframes = 1
+shader_parameter/source_vframes = 1
+shader_parameter/source_frame = 0
+shader_parameter/source_hflip = false
+shader_parameter/source_vflip = false
+shader_parameter/source_clip_uv = false
+shader_parameter/atlas_region_enabled = false
+shader_parameter/atlas_region_rect = Vector4(0, 0, 0, 0)
+shader_parameter/atlas_hframes = 1
+shader_parameter/atlas_vframes = 1
+shader_parameter/atlas_frame = 0
+shader_parameter/atlas_hflip = false
+shader_parameter/atlas_vflip = false
+shader_parameter/atlas_clip_uv = false
+shader_parameter/char_tex = ExtResource("2_ul7w6")
+shader_parameter/char_size = Vector2(8, 8)
+shader_parameter/char_first_index = 0
+shader_parameter/char_count = 10
+shader_parameter/use_char_order = false
+shader_parameter/char_order = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/char_threshold = 0.1
+shader_parameter/char_use_alpha = false
+shader_parameter/edge_char_size = Vector2(8, 8)
+shader_parameter/edge_first_index = 0
+shader_parameter/edge_count = 5
+shader_parameter/use_edge_order = false
+shader_parameter/edge_order = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/grid_mode = 2
+shader_parameter/cell_scale = 1.0
+shader_parameter/columns = 473
+shader_parameter/sample_mode = 0
+shader_parameter/keep_original_color = true
+shader_parameter/ink_color = Color(0.8, 1, 0.85, 1)
+shader_parameter/background_color = Color(0, 0, 0, 1)
+shader_parameter/invert = false
+shader_parameter/brightness = 1.0
+shader_parameter/alpha_cutoff = 0.5
+shader_parameter/edge_mode = 0
+shader_parameter/edge_samples = 3
+shader_parameter/edge_blur = 0.0
+shader_parameter/edge_threshold = 0.2
+shader_parameter/edge_adaptive = 0.0
+shader_parameter/edge_coherence = 0.5
+shader_parameter/edge_blend = 0.0
+shader_parameter/edge_use_alpha = true
+shader_parameter/edge_color_mode = 0
+shader_parameter/edge_color = Color(1, 1, 1, 1)
+shader_parameter/edge_color_mix = 0.5
+
+[node name="Demo" type="Node2D" unique_id=95284711]
+
+[node name="SpriteTextureMode" type="Sprite2D" parent="." unique_id=1383397370]
+material = SubResource("mat_texture")
+position = Vector2(501, 545)
+texture = ExtResource("3_src")
+
+[node name="SpritePlainSource" type="Sprite2D" parent="." unique_id=1199539438]
+position = Vector2(1440, 540)
+texture = ExtResource("3_src")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=912305895]
+
+[node name="ScreenRect" type="ColorRect" parent="CanvasLayer" unique_id=260154649]
+material = SubResource("mat_screen")
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 1.0
+offset_left = 83.0
+offset_top = 17.0
+offset_right = 83.0
+offset_bottom = 1097.0
+grow_horizontal = 2
+
+[node name="AnimaAnifr00039" type="Sprite2D" parent="." unique_id=1494429077]
+material = SubResource("ShaderMaterial_jrgrk")
+position = Vector2(529, 521)
+texture = ExtResource("7_pec88")

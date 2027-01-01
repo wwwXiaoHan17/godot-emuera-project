@@ -17,6 +17,8 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+ModLoaderStore="*uid://bh21efm84vauf"
+ModLoader="*uid://crryec6mwx3qe"
 EraApp="*uid://dqyci07xb2n74"
 
 [display]
@@ -30,7 +32,7 @@ window/vsync/vsync_mode=0
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/qframework/framework/plugin.cfg")
+enabled=PackedStringArray("res://addons/mod_loader/_export_plugin/plugin.cfg", "res://addons/qframework/framework/plugin.cfg")
 
 [file_customization]
 

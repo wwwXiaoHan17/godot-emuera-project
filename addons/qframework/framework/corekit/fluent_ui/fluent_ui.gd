@@ -10,7 +10,13 @@ static func hbox()->FluentHBoxBuilder:return FluentHBoxBuilder.new()
 	
 static func grid()->FluentGridBuilder:return FluentGridBuilder.new()
 
+static func tab()->FluentTabBuilder:return FluentTabBuilder.new()
+
 static func center()->FluentCenterBuilder:return FluentCenterBuilder.new()
+
+static func margin()->FluentMarginBuilder:return FluentMarginBuilder.new()
+
+static func scroll()->FluentScrollBuilder:return FluentScrollBuilder.new()
 
 static func h_separator()->FluentHSeparatorBuilder:return FluentHSeparatorBuilder.new()
 	

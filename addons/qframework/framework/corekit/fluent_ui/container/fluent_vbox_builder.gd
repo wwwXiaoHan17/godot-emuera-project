@@ -1,6 +1,4 @@
-extends AbstractContainerBuilder
-
-class_name FluentVBoxBuilder
+class_name FluentVBoxBuilder extends AbstractViewBuilder
 
 func separation(value:int)->FluentVBoxBuilder:
 	property_setters.append(func(box:VBoxContainer): box.add_theme_constant_override("separation", value))

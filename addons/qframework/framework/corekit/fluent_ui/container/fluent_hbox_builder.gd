@@ -1,4 +1,4 @@
-class_name FluentHBoxBuilder extends AbstractContainerBuilder
+class_name FluentHBoxBuilder extends AbstractViewBuilder
 
 func separation(value:int)->FluentHBoxBuilder:
 	property_setters.append(func(box:HBoxContainer): box.add_theme_constant_override("separation", value))

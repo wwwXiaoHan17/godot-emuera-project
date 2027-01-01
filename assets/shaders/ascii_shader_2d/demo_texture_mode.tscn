@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://c4npgdrksmrnm"]
+
+[ext_resource type="Shader" uid="uid://cuse1v8fxh72v" path="res://ascii_shader_2d.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://bf5lyk18i4i6k" path="res://Assets/Texture/fillASCII.png" id="2_ascii"]
+[ext_resource type="Texture2D" uid="uid://dtkg3dclgemie" path="res://Assets/Texture/edgesASCII.png" id="2_o86y8"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_texture_mode"]
+shader = ExtResource("1_shader")
+shader_parameter/_use_screen_texture = false
+shader_parameter/_ascii_tex = ExtResource("2_ascii")
+shader_parameter/_ascii_edge_tex = ExtResource("2_o86y8")
+shader_parameter/_char_size = 8.0
+shader_parameter/_char_count = 10.0
+shader_parameter/_colorize = true
+shader_parameter/_bg_color = Color(0, 0, 0, 1)
+shader_parameter/_luminosity_boost = 1.0
+shader_parameter/_threshold = 0.1
+
+[sub_resource type="Gradient" id="Gradient_gray"]
+
+[sub_resource type="GradientTexture2D" id="GradTex_gray"]
+gradient = SubResource("Gradient_gray")
+width = 320
+height = 160
+
+[sub_resource type="Gradient" id="Gradient_color"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 0.2, 0.2, 1, 0.2, 1, 0.4, 1, 0.2, 0.4, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="GradTex_color"]
+gradient = SubResource("Gradient_color")
+width = 320
+height = 160
+fill_to = Vector2(1, 1)
+
+[node name="AsciiTextureModeDemo" type="Node2D" unique_id=231028478]
+
+[node name="Background" type="ColorRect" parent="." unique_id=1923702642]
+offset_right = 1152.0
+offset_bottom = 648.0
+color = Color(0.08, 0.08, 0.1, 1)
+
+[node name="GrayGradientSprite" type="Sprite2D" parent="." unique_id=785574206]
+material = SubResource("ShaderMaterial_texture_mode")
+position = Vector2(576, 220)
+scale = Vector2(2, 2)
+texture = SubResource("GradTex_gray")
+
+[node name="ColorGradientSprite" type="Sprite2D" parent="." unique_id=489851482]
+material = SubResource("ShaderMaterial_texture_mode")
+position = Vector2(576, 460)
+scale = Vector2(2, 2)
+texture = SubResource("GradTex_color")

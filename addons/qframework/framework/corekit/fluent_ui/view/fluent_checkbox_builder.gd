@@ -1,6 +1,4 @@
-extends AbstractViewBuilder
-
-class_name FluentCheckBoxBuilder
+class_name FluentCheckBoxBuilder extends AbstractViewBuilder
 
 func toggled(_toggled:Callable)->FluentCheckBoxBuilder:
 	property_setters.append(func(c:CheckBox):c.toggled.connect(_toggled))
@@ -13,6 +11,4 @@ func is_on(_is_on:bool)->FluentCheckBoxBuilder:
 	
 
 func build():
-	
-	
 	return apply_properties(CheckBox.new())

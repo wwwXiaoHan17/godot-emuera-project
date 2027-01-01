@@ -1,4 +1,4 @@
-class_name FluentGridBuilder extends AbstractContainerBuilder
+class_name FluentGridBuilder extends AbstractViewBuilder
 
 func columns(count:int)->FluentGridBuilder:
 	property_setters.append(func(g:GridContainer): g.columns = maxi(1, count))
